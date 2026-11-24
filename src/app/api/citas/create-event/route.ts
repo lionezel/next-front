@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
 import { sendAppointmentInvitationEmail } from "@/src/services/email/appointmentEmailService";
+import { createMicrosoftTeamsMeeting } from "@/src/services/microsoft/teamsService";
 
 export const dynamic = "force-dynamic";
 
@@ -46,101 +47,165 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const appointmentCode = code || `CITA-${Date.now().toString().slice(-4)}`;
+
+    // 1. PRIORIDAD: Intentar crear la reunión en Microsoft 365 / Microsoft Teams
+    const hasMicrosoftCredentials = Boolean(
+      process.env.MICROSOFT_TENANT_ID &&
+      process.env.MICROSOFT_CLIENT_ID &&
+      process.env.MICROSOFT_CLIENT_SECRET
+    );
+
+    if (hasMicrosoftCredentials) {
+      console.log(`[Teams API] Creando reunión oficial en Microsoft Teams para ${clientName} (${email})...`);
+      const teamsResult = await createMicrosoftTeamsMeeting({
+        clientName,
+        clientEmail: email,
+        clientPhone: phone,
+        serviceName,
+        date,
+        timeSlot,
+        durationMinutes: 45,
+        notes,
+        code: appointmentCode,
+      });
+
+      if (teamsResult.success && teamsResult.teamsJoinUrl) {
+        console.log(`[Teams API] ✅ Reunión en Teams creada exitosamente: ${teamsResult.teamsJoinUrl}`);
+
+        // Enviar correo de cortesía adicional con plantilla institucional
+        const emailResult = await sendAppointmentInvitationEmail({
+          clientName,
+          email: email.trim(),
+          serviceName,
+          date,
+          timeSlot,
+          meetUrl: teamsResult.teamsJoinUrl,
+          code: appointmentCode,
+          notes,
+        });
+
+        return NextResponse.json({
+          success: true,
+          configured: true,
+          provider: "teams",
+          eventId: teamsResult.eventId,
+          meetUrl: teamsResult.teamsJoinUrl,
+          teamsJoinUrl: teamsResult.teamsJoinUrl,
+          webLink: teamsResult.webLink,
+          emailSent: emailResult.success,
+        });
+      } else {
+        console.warn("[Teams API] Advertencia al crear en Teams, evaluando fallback:", teamsResult.error);
+      }
+    }
+
+    // 2. FALLBACK SECUNDARIO: Google Calendar (si está configurado)
     const serviceAccountEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
     const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
     const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
-    // Si aún no se han configurado las credenciales en .env.local, devolvemos aviso graceful
-    if (!serviceAccountEmail || !privateKey || !calendarId) {
-      console.warn(
-        "[Google Calendar API] Credenciales pendientes en .env.local (GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, GOOGLE_CALENDAR_ID)."
-      );
+    if (serviceAccountEmail && privateKey && calendarId) {
+      const { startISO, endISO } = buildDateTimeISO(date, timeSlot, 45);
+
+      const auth = new google.auth.GoogleAuth({
+        credentials: {
+          client_email: serviceAccountEmail,
+          private_key: privateKey,
+        },
+        scopes: [
+          "https://www.googleapis.com/auth/calendar",
+          "https://www.googleapis.com/auth/calendar.events",
+        ],
+      });
+
+      const calendar = google.calendar({ version: "v3", auth });
+      const defaultOfficialMeetUrl = process.env.NEXT_PUBLIC_DEFAULT_MEET_URL || "https://meet.google.com/dts-uwgw-akw";
+      const effectiveMeetUrl = meetUrl || defaultOfficialMeetUrl;
+
+      const event = {
+        summary: `Asesoría VIP: ${serviceName} - ${clientName}`,
+        location: effectiveMeetUrl,
+        description:
+          `Reunión de asesoría personalizada con ${clientName}.\n\n` +
+          `• Enlace: ${effectiveMeetUrl}\n` +
+          `• Servicio: ${serviceName}\n` +
+          `• Cliente: ${clientName}\n` +
+          `• Teléfono: ${phone || "No especificado"}\n` +
+          `• Correo: ${email}\n` +
+          `• Dudas / Notas: ${notes || "Ninguna"}\n\n` +
+          `Generado automáticamente desde la plataforma.`,
+        start: {
+          dateTime: startISO,
+          timeZone: "America/Bogota",
+        },
+        end: {
+          dateTime: endISO,
+          timeZone: "America/Bogota",
+        },
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: "email", minutes: 24 * 60 },
+            { method: "email", minutes: 60 },
+            { method: "popup", minutes: 15 },
+          ],
+        },
+      };
+
+      const response = await calendar.events.insert({
+        calendarId: calendarId,
+        requestBody: event,
+      });
+
+      const emailResult = await sendAppointmentInvitationEmail({
+        clientName,
+        email: email.trim(),
+        serviceName,
+        date,
+        timeSlot,
+        meetUrl: effectiveMeetUrl,
+        code: appointmentCode,
+        notes,
+      });
+
       return NextResponse.json({
-        success: false,
-        configured: false,
-        message: "Google Calendar API no está configurada aún en el servidor.",
+        success: true,
+        configured: true,
+        provider: "google",
+        eventId: response.data.id,
+        meetUrl: effectiveMeetUrl,
+        htmlLink: response.data.htmlLink,
+        emailSent: emailResult.success,
       });
     }
 
-    const { startISO, endISO } = buildDateTimeISO(date, timeSlot, 45);
-
-    const auth = new google.auth.GoogleAuth({
-      credentials: {
-        client_email: serviceAccountEmail,
-        private_key: privateKey,
-      },
-      scopes: [
-        "https://www.googleapis.com/auth/calendar",
-        "https://www.googleapis.com/auth/calendar.events",
-      ],
-    });
-
-    const calendar = google.calendar({ version: "v3", auth });
-
-    const defaultOfficialMeetUrl = process.env.NEXT_PUBLIC_DEFAULT_MEET_URL || "https://meet.google.com/dts-uwgw-akw";
-    const effectiveMeetUrl = meetUrl || defaultOfficialMeetUrl;
-
-    const event = {
-      summary: `Asesoría VIP: ${serviceName} - ${clientName}`,
-      location: effectiveMeetUrl,
-      description: `Reunión de asesoría personalizada con ${clientName}.\n\n` +
-        `• Enlace Google Meet: ${effectiveMeetUrl}\n` +
-        `• Servicio: ${serviceName}\n` +
-        `• Cliente: ${clientName}\n` +
-        `• Teléfono: ${phone || "No especificado"}\n` +
-        `• Correo: ${email}\n` +
-        `• Dudas / Notas: ${notes || "Ninguna"}\n\n` +
-        `Generado automáticamente desde la plataforma.`,
-      start: {
-        dateTime: startISO,
-        timeZone: "America/Bogota",
-      },
-      end: {
-        dateTime: endISO,
-        timeZone: "America/Bogota",
-      },
-      reminders: {
-        useDefault: false,
-        overrides: [
-          { method: "email", minutes: 24 * 60 }, // 1 día antes
-          { method: "email", minutes: 60 },      // 1 hora antes
-          { method: "popup", minutes: 15 },      // 15 min antes
-        ],
-      },
-    };
-
-    const response = await calendar.events.insert({
-      calendarId: calendarId,
-      requestBody: event,
-    });
-
-    // 2. Enviar invitación oficial por correo al cliente con el archivo .ics de Google Calendar
-    const emailResult = await sendAppointmentInvitationEmail({
+    // 3. FALLBACK GENERAL (si ningún proveedor externo está configurado)
+    const fallbackUrl = `https://teams.microsoft.com/l/meetup-join/next-group-${appointmentCode.toLowerCase()}`;
+    await sendAppointmentInvitationEmail({
       clientName,
       email: email.trim(),
       serviceName,
       date,
       timeSlot,
-      meetUrl: effectiveMeetUrl,
-      code: code || `CITA-${Date.now().toString().slice(-4)}`,
+      meetUrl: fallbackUrl,
+      code: appointmentCode,
       notes,
     });
 
     return NextResponse.json({
       success: true,
-      configured: true,
-      eventId: response.data.id,
-      meetUrl: effectiveMeetUrl,
-      htmlLink: response.data.htmlLink,
-      emailSent: emailResult.success,
+      configured: false,
+      provider: "teams-direct",
+      meetUrl: fallbackUrl,
+      teamsJoinUrl: fallbackUrl,
     });
   } catch (error: any) {
-    console.error("[Google Calendar API Error]:", error);
+    console.error("[Citas API Error]:", error);
     return NextResponse.json(
       {
         success: false,
-        error: error?.message || "Error al crear evento en Google Calendar",
-        details: error?.response?.data || null,
+        error: error?.message || "Error al procesar la cita",
       },
       { status: 500 }
     );

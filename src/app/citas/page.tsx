@@ -5,7 +5,7 @@ import { Calendar, CheckCircle2, ShieldCheck, MapPin } from "lucide-react";
 
 export const metadata = {
   title: "Agendar Cita | Next Connection Group",
-  description: "Agenda tu cita virtual por Google Meet o presencial en nuestras sedes en Bogotá, Medellín y Cali. Asesoría 100% personalizada en crédito, inversiones, seguros y bienestar.",
+  description: "Agenda tu cita virtual por Microsoft Teams o presencial en nuestras sedes en Bogotá, Medellín y Cali. Asesoría 100% personalizada en crédito, inversiones, seguros y bienestar.",
 };
 
 export default function CitasPage() {
@@ -30,13 +30,13 @@ export default function CitasPage() {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-            Aparta tu horario con confirmación inmediata por <strong>Google Meet</strong> o atención en sedes físicas de Bogotá, Medellín y Cali.
+            Aparta tu horario con confirmación inmediata por <strong>Microsoft Teams</strong> o atención en sedes físicas de Bogotá, Medellín y Cali.
           </p>
 
           <div className="hidden sm:flex flex-wrap items-center justify-center gap-6 pt-1 text-xs text-slate-600 font-medium">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Google Meet automático</span>
+              <span>Microsoft Teams automático</span>
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

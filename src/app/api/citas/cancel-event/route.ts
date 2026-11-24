@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
+import { sendAppointmentCancellationEmail } from "@/src/services/email/appointmentEmailService";
+import { cancelMicrosoftTeamsMeeting } from "@/src/services/microsoft/teamsService";
 
 export const dynamic = "force-dynamic";
-import { sendAppointmentCancellationEmail } from "@/src/services/email/appointmentEmailService";
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,14 +20,27 @@ export async function POST(request: NextRequest) {
       reason,
     } = body;
 
+    let calendarDeleted = false;
+
+    // 1. Intentar cancelar en Microsoft Teams / Outlook Calendar
+    if (calendarEventId) {
+      try {
+        const teamsCancelled = await cancelMicrosoftTeamsMeeting(calendarEventId);
+        if (teamsCancelled) {
+          calendarDeleted = true;
+          console.log(`[Teams / Outlook] Evento ${calendarEventId} cancelado exitosamente.`);
+        }
+      } catch (teamsErr) {
+        console.warn("[Teams Cancel Error]:", teamsErr);
+      }
+    }
+
+    // 2. Eliminar evento de Google Calendar si no era de Teams
     const serviceAccountEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
     const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
     const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
-    let calendarDeleted = false;
-
-    // 1. Eliminar evento de Google Calendar
-    if (serviceAccountEmail && privateKey && calendarId) {
+    if (!calendarDeleted && serviceAccountEmail && privateKey && calendarId) {
       try {
         const auth = new google.auth.GoogleAuth({
           credentials: {
@@ -41,7 +55,6 @@ export async function POST(request: NextRequest) {
 
         const calendar = google.calendar({ version: "v3", auth });
 
-        // A. Si tenemos el calendarEventId directo
         if (calendarEventId) {
           try {
             await calendar.events.delete({
@@ -49,13 +62,11 @@ export async function POST(request: NextRequest) {
               eventId: calendarEventId,
             });
             calendarDeleted = true;
-            console.log(`[Google Calendar] Evento ${calendarEventId} eliminado exitosamente.`);
           } catch (delErr: any) {
             console.warn(`[Google Calendar] No se pudo borrar por ID directo:`, delErr?.message);
           }
         }
 
-        // B. Si no se borró por ID (o no teníamos ID previo), buscar por código de radicado o nombre
         if (!calendarDeleted && (code || clientName)) {
           const searchQuery = code || clientName;
           const searchParams: any = {
@@ -77,9 +88,8 @@ export async function POST(request: NextRequest) {
                     eventId: item.id,
                   });
                   calendarDeleted = true;
-                  console.log(`[Google Calendar] Evento coincidente ${item.id} eliminado.`);
                 } catch (subErr) {
-                  console.warn("[Google Calendar] Error borrando evento encontrado:", subErr);
+                  console.warn("[Google Calendar] Error borrando evento:", subErr);
                 }
               }
             }
@@ -90,7 +100,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 2. Enviar correo de notificación de cancelación al cliente (si tiene email registrado)
+    // 3. Enviar correo de notificación de cancelación al cliente
     let emailSent = false;
     if (email && date && timeSlot) {
       try {
@@ -113,7 +123,7 @@ export async function POST(request: NextRequest) {
       success: true,
       calendarDeleted,
       emailSent,
-      message: "Cita procesada para cancelación y eliminada de Google Calendar.",
+      message: "Cita procesada para cancelación en calendario institucional.",
     });
   } catch (error: any) {
     console.error("[Cancel Event Route Error]:", error);

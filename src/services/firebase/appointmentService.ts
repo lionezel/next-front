@@ -49,6 +49,63 @@ export function generateGoogleMeetUrl(customCode?: string): { meetUrl: string; m
 /**
  * Generar enlace para añadir la cita directamente a Google Calendar
  */
+
+/**
+ * Generar enlace para añadir la cita directamente a Outlook / Microsoft 365
+ */
+export function generateOutlookCalendarUrl(appointment: {
+  serviceName: string;
+  date: string;
+  timeSlot: string;
+  modality: "presencial" | "virtual";
+  branch?: string;
+  meetUrl?: string;
+  code?: string;
+  clientName?: string;
+}): string {
+  const { serviceName, date, timeSlot, modality, branch, meetUrl, code, clientName } = appointment;
+
+  let startHour = 9;
+  let startMinute = 0;
+  if (timeSlot) {
+    const match = timeSlot.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (match) {
+      let h = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      const ampm = match[3].toUpperCase();
+      if (ampm === "PM" && h < 12) h += 12;
+      if (ampm === "AM" && h === 12) h = 0;
+      startHour = h;
+      startMinute = m;
+    }
+  }
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const startTimeISO = `${date}T${pad(startHour)}:${pad(startMinute)}:00`;
+  let endHour = startHour;
+  let endMinute = startMinute + 45;
+  if (endMinute >= 60) {
+    endHour += 1;
+    endMinute -= 60;
+  }
+  const endTimeISO = `${date}T${pad(endHour)}:${pad(endMinute)}:00`;
+
+  const subject = encodeURIComponent(`🟣 Asesoría VIP Next: ${serviceName} (${code || "Confirmada"})`);
+  const body = encodeURIComponent(
+    `Asesoría asignada con Especialista de Next Connection Group.\n` +
+      `Código de Cita: ${code || "N/A"}\n` +
+      `Cliente: ${clientName || "Estimado Usuario"}\n` +
+      `Modalidad: ${modality === "virtual" ? "Reunión Virtual por Microsoft Teams" : `Presencial (${branch || ""})`}\n` +
+      (meetUrl ? `\nEnlace de Microsoft Teams: ${meetUrl}\n` : "") +
+      `\nPor favor conectarse puntualmente.`
+  );
+  const location = encodeURIComponent(
+    modality === "virtual" && meetUrl ? meetUrl : branch || "Microsoft Teams"
+  );
+
+  return `https://outlook.live.com/calendar/0/deeplink/compose?subject=${subject}&startdt=${startTimeISO}&enddt=${endTimeISO}&body=${body}&location=${location}`;
+}
+
 export function generateGoogleCalendarUrl(appointment: {
   serviceName: string;
   date: string;
