@@ -9,6 +9,7 @@ interface AppointmentEmailParams {
   meetUrl: string;
   code: string;
   notes?: string;
+  additionalEmails?: string[];
 }
 
 // Convert local date and timeSlot to UTC iCalendar format (YYYYMMDDTHHmmssZ)
@@ -149,9 +150,16 @@ export async function sendAppointmentInvitationEmail(params: AppointmentEmailPar
   `;
 
   try {
+    const recipients = [
+      email.trim(),
+      ...(params.additionalEmails || [])
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e && e !== email.trim().toLowerCase()),
+    ];
+
     const info = await transporter.sendMail({
       from: `"Asesoría Especializada" <${senderUser}>`,
-      to: email,
+      to: recipients.join(", "),
       subject: `🗓️ Confirmación de Cita: ${serviceName} - ${date} ${timeSlot}`,
       text: `Hola ${clientName},\n\nTu cita para ${serviceName} está confirmada para el ${date} a las ${timeSlot}.\n\nSala de Google Meet: ${meetUrl}\nRadicado: ${code}`,
       html: htmlContent,
@@ -268,9 +276,16 @@ export async function sendAppointmentCancellationEmail(params: {
   `;
 
   try {
+    const recipients = [
+      email.trim(),
+      ...(params.additionalEmails || [])
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e && e !== email.trim().toLowerCase()),
+    ];
+
     const info = await transporter.sendMail({
       from: `"Asesoría Especializada" <${senderUser}>`,
-      to: email,
+      to: recipients.join(", "),
       subject: `❌ Cita Cancelada: ${serviceName} - ${date} ${timeSlot}`,
       text: `Hola ${clientName},\n\nTu cita con radicado ${code} para el ${date} a las ${timeSlot} ha sido cancelada y eliminada de Google Calendar.`,
       html: htmlContent,

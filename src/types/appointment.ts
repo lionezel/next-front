@@ -12,6 +12,8 @@ export interface Appointment {
   documentNumber: string;
   phone: string;
   email: string;
+  additionalEmails?: string[];
+  attendees?: string[];
   modality: AppointmentModality;
   branch?: string; // e.g. "Sede Bogotá - Calle 100", "Sede Medellín - El Poblado"
   branchId?: string;

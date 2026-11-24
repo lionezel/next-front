@@ -38,7 +38,7 @@ function buildDateTimeISO(dateStr: string, timeStr: string, durationMinutes = 45
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { clientName, email, phone, serviceName, date, timeSlot, notes, meetUrl, code } = body;
+    const { clientName, email, phone, serviceName, date, timeSlot, notes, meetUrl, code, additionalEmails } = body;
 
     if (!clientName || !email || !date || !timeSlot) {
       return NextResponse.json(
@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
         durationMinutes: 45,
         notes,
         code: appointmentCode,
+        additionalEmails,
       });
 
       if (teamsResult.success && teamsResult.teamsJoinUrl) {
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
           meetUrl: teamsResult.teamsJoinUrl,
           code: appointmentCode,
           notes,
+          additionalEmails,
         });
 
         return NextResponse.json({

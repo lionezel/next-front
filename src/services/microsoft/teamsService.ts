@@ -13,6 +13,7 @@ export interface CreateTeamsMeetingParams {
   durationMinutes?: number;
   notes?: string;
   code?: string;
+  additionalEmails?: string[];
 }
 
 export interface TeamsMeetingResponse {
@@ -163,6 +164,16 @@ export async function createMicrosoftTeamsMeeting(
           },
           type: "required",
         },
+        ...((params.additionalEmails || [])
+          .filter((e) => e && e.trim() && e.trim().toLowerCase() !== clientEmail.trim().toLowerCase())
+          .map((e) => ({
+            emailAddress: {
+              address: e.trim().toLowerCase(),
+              name: e.trim().split("@")[0],
+            },
+            type: "required",
+          }))
+        ),
       ],
       isOnlineMeeting: true,
       onlineMeetingProvider: "teamsForBusiness",
