@@ -5,6 +5,26 @@ import { createMicrosoftTeamsMeeting } from "@/src/services/microsoft/teamsServi
 
 export const dynamic = "force-dynamic";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: corsHeaders,
+  });
+}
+
+function jsonWithCors(data: any, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: corsHeaders,
+  });
+}
+
 // Helper to construct ISO strings with Colombia offset (UTC-5)
 function buildDateTimeISO(dateStr: string, timeStr: string, durationMinutes = 45) {
   const match = timeStr.trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
@@ -41,9 +61,9 @@ export async function POST(request: NextRequest) {
     const { clientName, email, phone, serviceName, date, timeSlot, notes, meetUrl, code, additionalEmails } = body;
 
     if (!clientName || !email || !date || !timeSlot) {
-      return NextResponse.json(
+      return jsonWithCors(
         { error: "Faltan campos obligatorios (clientName, email, date, timeSlot)" },
-        { status: 400 }
+        400
       );
     }
 
@@ -87,7 +107,7 @@ export async function POST(request: NextRequest) {
           additionalEmails,
         });
 
-        return NextResponse.json({
+        return jsonWithCors({
           success: true,
           configured: true,
           provider: "teams",
@@ -171,7 +191,7 @@ export async function POST(request: NextRequest) {
         notes,
       });
 
-      return NextResponse.json({
+      return jsonWithCors({
         success: true,
         configured: true,
         provider: "google",
@@ -195,7 +215,7 @@ export async function POST(request: NextRequest) {
       notes,
     });
 
-    return NextResponse.json({
+    return jsonWithCors({
       success: true,
       configured: false,
       provider: "teams-direct",
@@ -204,12 +224,12 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("[Citas API Error]:", error);
-    return NextResponse.json(
+    return jsonWithCors(
       {
         success: false,
         error: error?.message || "Error al procesar la cita",
       },
-      { status: 500 }
+      500
     );
   }
 }

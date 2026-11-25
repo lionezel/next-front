@@ -5,6 +5,26 @@ import { cancelMicrosoftTeamsMeeting } from "@/src/services/microsoft/teamsServi
 
 export const dynamic = "force-dynamic";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: corsHeaders,
+  });
+}
+
+function jsonWithCors(data: any, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: corsHeaders,
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -119,7 +139,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({
+    return jsonWithCors({
       success: true,
       calendarDeleted,
       emailSent,
@@ -127,9 +147,9 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("[Cancel Event Route Error]:", error);
-    return NextResponse.json(
+    return jsonWithCors(
       { success: false, error: error?.message || "Error al cancelar cita" },
-      { status: 500 }
+      500
     );
   }
 }
