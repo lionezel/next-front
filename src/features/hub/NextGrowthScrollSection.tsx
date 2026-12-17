@@ -65,7 +65,7 @@ export default function NextGrowthScrollSection({
     const handleScroll = () => {
       if (!sectionRef.current) return;
       const rect = sectionRef.current.getBoundingClientRect();
-      const vh = window.innerHeight;
+      const vh = window.visualViewport?.height || window.innerHeight;
       const totalScrollable = Math.max(1, sectionRef.current.offsetHeight - vh);
       targetProgressRef.current = clamp(-rect.top / totalScrollable, 0, 1);
     };
@@ -81,16 +81,33 @@ export default function NextGrowthScrollSection({
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("touchmove", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll);
+    window.addEventListener("orientationchange", handleScroll);
     handleScroll();
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("touchmove", handleScroll);
       window.removeEventListener("resize", handleScroll);
+      window.removeEventListener("orientationchange", handleScroll);
       window.cancelAnimationFrame(rafId);
     };
   }, [reducedMotion]);
+
+  const scrollToScene = (sceneIdx: number) => {
+    if (!sectionRef.current) return;
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const totalScrollable = Math.max(1, sectionRef.current.offsetHeight - vh);
+    const targetRatios = [0.06, 0.36, 0.63, 0.94];
+    const ratio = targetRatios[sceneIdx] ?? 0;
+    const sectionTop = sectionRef.current.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: sectionTop + totalScrollable * ratio,
+      behavior: "smooth",
+    });
+  };
 
   const { scene1End, scene2End, scene3End } = NEXT_3D_SCROLL_CONFIG.thresholds;
   const activeScene =
@@ -166,34 +183,69 @@ export default function NextGrowthScrollSection({
       ref={sectionRef}
       className="relative w-screen left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] bg-[#e4eef8] select-none"
     >
-      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-14 lg:px-24 grid grid-cols-1 lg:grid-cols-12 items-start gap-8">
-        {/* LEFT COLUMN (5 Cols): Natural Page Scroll through the 4 Editorial Blocks (Just like Lulo Cards!) */}
-        <div className="lg:col-span-5 relative z-20 py-12 lg:py-0">
+      <div className="w-full max-w-[1440px] mx-auto lg:px-24 grid grid-cols-1 lg:grid-cols-12 items-start lg:gap-8">
+        {/* STICKY 3D STAGE: Solid opaque top stage on Mobile (<lg), Sticky Right on Desktop (lg+) */}
+        <div className="order-1 lg:order-2 lg:col-span-7 sticky top-14 sm:top-16 lg:top-0 h-[280px] sm:h-[340px] lg:h-screen w-full flex flex-col items-center justify-between z-30 lg:z-10 bg-[#e4eef8] lg:bg-transparent border-b border-sky-200/80 lg:border-b-0 shadow-[0_10px_24px_-12px_rgba(15,36,60,0.18)] lg:shadow-none overflow-hidden">
+          {/* Subtle Ambient Glow behind the floating 3D Island */}
+          <div className="absolute w-[75%] h-[65%] rounded-full bg-sky-300/30 blur-3xl pointer-events-none" />
+
+          <div className="w-full flex-1 min-h-0 overflow-hidden lg:h-full lg:max-h-[720px] relative">
+            <NextIndustrialGrowth3D
+              progress={progress}
+              activeScene={activeScene}
+              reducedMotion={reducedMotion}
+            />
+          </div>
+
+          {/* Mobile Interactive Step Bar (Cleanly separated below canvas) */}
+          <div className="lg:hidden shrink-0 w-full px-4 py-2 bg-[#e4eef8] border-t border-sky-200/50 flex items-center justify-center gap-2 z-20">
+            {scenesData.map((sc) => {
+              const isAct = activeScene === sc.index;
+              return (
+                <button
+                  key={sc.index}
+                  type="button"
+                  onClick={() => scrollToScene(sc.index)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                    isAct
+                      ? "bg-[#0f243c] text-[#38bdf8] shadow-xs"
+                      : "bg-white text-[#0f243c]/65 hover:bg-sky-50"
+                  }`}
+                >
+                  0{sc.index + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* EDITORIAL SCROLL COLUMN: Clean cards on Mobile, Editorial blocks on Desktop */}
+        <div className="order-2 lg:order-1 lg:col-span-5 relative z-10 px-4 sm:px-8 lg:px-0 pt-5 pb-20 lg:py-0 space-y-6 lg:space-y-0">
           {scenesData.map((sc) => (
             <div
               key={sc.index}
-              className="min-h-[75vh] lg:min-h-[92vh] flex flex-col justify-center py-12"
+              className="bg-white/95 lg:bg-transparent rounded-3xl lg:rounded-none p-6 sm:p-8 lg:p-0 lg:py-12 shadow-sm lg:shadow-none border border-sky-100 lg:border-0 lg:min-h-[92vh] flex flex-col justify-center"
             >
-              <span className="inline-flex items-center self-start px-3.5 py-1 rounded-full bg-white/85 text-[#0284C7] text-xs font-extrabold uppercase tracking-wider mb-5 shadow-2xs">
+              <span className="inline-flex items-center self-start px-3.5 py-1 rounded-full bg-sky-50 lg:bg-white/85 text-[#0284C7] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider mb-3.5 lg:mb-5 shadow-2xs">
                 {sc.stepTag}
               </span>
 
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0f243c] leading-[1.06] tracking-[-0.04em] mb-7">
+              <h2 className="text-xl sm:text-3xl lg:text-[42px] font-extrabold text-[#0f243c] leading-[1.12] lg:leading-[1.06] tracking-[-0.03em] mb-4 lg:mb-7">
                 {sc.title}
               </h2>
 
-              <ul className="list-disc pl-5 space-y-3.5 text-[#0f243c] text-sm sm:text-[17px] leading-[1.48] mb-9">
+              <ul className="list-disc pl-5 space-y-2 sm:space-y-3 lg:space-y-3.5 text-[#0f243c] text-[13.5px] sm:text-[15.5px] lg:text-[17px] leading-[1.48] mb-6 lg:mb-9">
                 {sc.bullets.map((bullet, bIdx) => (
                   <li key={bIdx}>{bullet}</li>
                 ))}
               </ul>
 
-              <div className="flex flex-wrap items-center gap-6">
+              <div className="flex flex-wrap items-center gap-3.5 sm:gap-6">
                 <button
                   onClick={() =>
                     onSelectVertical && onSelectVertical(sc.vertical)
                   }
-                  className="px-7 py-3.5 rounded-full bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#081c45] font-extrabold text-sm sm:text-base flex items-center gap-3 transition-all active:scale-95 cursor-pointer shadow-lg shadow-sky-400/30"
+                  className="px-5 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#081c45] font-extrabold text-xs sm:text-base flex items-center gap-2 sm:gap-3 transition-all active:scale-95 cursor-pointer shadow-md shadow-sky-400/30"
                 >
                   <span>{sc.primaryCta}</span>
                   <ChevronRight className="w-4 h-4 stroke-[3]" />
@@ -203,27 +255,13 @@ export default function NextGrowthScrollSection({
                   onClick={() =>
                     onSelectVertical && onSelectVertical(sc.vertical)
                   }
-                  className="text-[#0f243c] font-extrabold text-sm sm:text-base hover:text-sky-600 transition-colors cursor-pointer"
+                  className="text-[#0f243c] font-extrabold text-xs sm:text-base hover:text-sky-600 transition-colors cursor-pointer"
                 >
                   {sc.secondaryCta}
                 </button>
               </div>
             </div>
           ))}
-        </div>
-
-        {/* RIGHT COLUMN (7 Cols): Sticky Un-Boxed 3D Voxel World Floating Directly on the Page Background */}
-        <div className="lg:col-span-7 lg:sticky lg:top-0 h-[440px] sm:h-[560px] lg:h-screen w-full flex items-center justify-center relative z-10">
-          {/* Subtle Ambient Glow behind the floating 3D Voxel Island */}
-          <div className="absolute w-[75%] h-[65%] rounded-full bg-sky-300/30 blur-3xl pointer-events-none" />
-
-          <div className="w-full h-full max-h-[720px] relative">
-            <NextIndustrialGrowth3D
-              progress={progress}
-              activeScene={activeScene}
-              reducedMotion={reducedMotion}
-            />
-          </div>
         </div>
       </div>
     </section>

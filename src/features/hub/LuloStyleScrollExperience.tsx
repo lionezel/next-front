@@ -181,6 +181,15 @@ export default function LuloStyleScrollExperience({
   const [splitProgress, setSplitProgress] = useState(0);
   const [cardsProgress, setCardsProgress] = useState(0);
   const [ecoActive, setEcoActive] = useState(false);
+  const [mobileWithNext, setMobileWithNext] = useState(true);
+
+  // Auto-toggle Before / With NEXT capital transformation on mobile preview
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setMobileWithNext((prev) => !prev);
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Target values updated on native scroll, damped in RAF loop
   const targetSplitRef = useRef(0);
@@ -254,9 +263,10 @@ export default function LuloStyleScrollExperience({
   const portalOffsetVw = 22 - 44 * portalGlideT; // +22vw -> 0vw -> -22vw
   const innerSceneSlidePct = -50 * portalGlideT; // 0% (Desembolso) -> -50% (Empresa Creciendo)
 
-  // Live animated numbers for Scene 1 (Desembolso) & Scene 2 (Empresa Creciendo)
-  const disbursementCountT = smoothstep(0.0, 0.45, splitProgress);
-  const disbursedAmount = Math.round(15000000 + 135000000 * disbursementCountT); // Counts up to $150,000,000 COP
+  // Live animated numbers & Before -> With NEXT capital transition for Scene 1
+  const capitalTransformT = smoothstep(0.04, 0.34, splitProgress);
+  const disbursementCountT = smoothstep(0.04, 0.42, splitProgress);
+  const disbursedAmount = Math.round(150000000 * disbursementCountT); // Counts up from $0 to $150,000,000 COP
 
   const growthCountT = smoothstep(0.5, 0.95, splitProgress);
   const growthPct = Math.round(120 + 220 * growthCountT); // Counts up to +340%
@@ -323,27 +333,49 @@ export default function LuloStyleScrollExperience({
                     }}
                   >
                     {/* ------------------------------------------------------ */}
-                    {/* SCENE 1 (RIGHT SIDE): PERSONA DESEMBOLSANDO EN DATÁFONO */}
+                    {/* SCENE 1 (RIGHT SIDE): DE SIN CAPITAL -> CON CAPITAL NEXT */}
                     {/* ------------------------------------------------------ */}
                     <div className="w-1/2 h-full relative overflow-hidden bg-[#081c45] flex flex-col justify-between p-5">
-                      {/* Full-bleed 3D Pixar Illustration of Entrepreneur Tapping NEXT Card on POS */}
+                      {/* Layer 1: Empresario SIN capital (Antes de NEXT) */}
                       <img
-                        src="/assets/next-desembolso-3d.jpg"
-                        alt="Empresaria desembolsando con tarjeta NEXT en datáfono"
-                        className="absolute inset-0 w-full h-full object-cover object-center anim-3d-scene"
+                        src="/assets/next-empresario-sin-capital-3d.jpg"
+                        alt="Empresario sin capital antes de NEXT"
+                        className="absolute inset-0 w-full h-full object-cover object-top anim-3d-scene transition-opacity duration-300"
+                        style={{ opacity: 1 - capitalTransformT * 0.92 }}
+                      />
+
+                      {/* Layer 2: El MISMO empresario CON abundante capital gracias a NEXT */}
+                      <img
+                        src="/assets/next-empresario-con-capital-3d.jpg"
+                        alt="Empresario con abundante capital desembolsado por NEXT"
+                        className="absolute inset-0 w-full h-full object-cover object-top anim-3d-scene"
+                        style={{
+                          opacity: capitalTransformT,
+                          transform: `scale(${1.06 - 0.04 * capitalTransformT})`,
+                        }}
                       />
 
                       {/* Subtle top & bottom gradient vignettes for crisp HUD readability */}
-                      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#081c45]/80 via-[#081c45]/30 to-transparent pointer-events-none" />
-                      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#061533] via-[#061533]/85 to-transparent pointer-events-none" />
+                      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#081c45]/85 via-[#081c45]/35 to-transparent pointer-events-none" />
+                      <div className="absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#061533] via-[#061533]/85 to-transparent pointer-events-none" />
 
-                      {/* TOP FLOATING HUD PILL: Contactless Datáfono Status */}
-                      <div className="relative z-20 flex items-center justify-between px-3.5 py-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-sky-400/40 text-white shadow-lg">
+                      {/* TOP FLOATING HUD PILL: Dynamic Before -> With NEXT Status */}
+                      <div className="relative z-20 flex items-center justify-between px-3.5 py-2 rounded-full bg-slate-950/80 backdrop-blur-md border border-sky-400/40 text-white shadow-lg">
                         <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 -ml-4.5" />
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full ${
+                              capitalTransformT > 0.45
+                                ? "bg-emerald-400 animate-ping"
+                                : "bg-amber-400 animate-pulse"
+                            }`}
+                          />
+                          {capitalTransformT > 0.45 && (
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 -ml-4.5" />
+                          )}
                           <span className="text-[11px] font-extrabold tracking-wide text-sky-200">
-                            DATÁFONO POS • DESEMBOLSO ACTIVO
+                            {capitalTransformT > 0.45
+                              ? "CON NEXT • CAPITAL DESEMBOLSADO"
+                              : "ANTES DE NEXT • SIN LIQUIDEZ"}
                           </span>
                         </div>
                         <Wifi className="w-4 h-4 text-sky-400 rotate-90 animate-pulse" />
@@ -354,24 +386,42 @@ export default function LuloStyleScrollExperience({
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 flex items-center gap-1">
                             <Sparkles className="w-3 h-3 text-sky-500" />
-                            Abono directo a tu cuenta bancaria
+                            {capitalTransformT > 0.45
+                              ? "Abono directo a tu cuenta bancaria"
+                              : "Capital disponible antes de NEXT"}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">
-                            APROBADO ✓
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              capitalTransformT > 0.45
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {capitalTransformT > 0.45 ? "APROBADO ✓" : "SIN CUPO"}
                           </span>
                         </div>
 
                         <div className="flex items-baseline justify-between mt-1">
                           <div>
                             <span className="text-[11px] text-slate-500 font-semibold block">
-                              Monto Desembolsado Hoy
+                              {capitalTransformT > 0.45
+                                ? "Capital Desembolsado con NEXT"
+                                : "Liquidez Inicial"}
                             </span>
                             <span className="text-2xl font-black tracking-tight text-[#0f243c] font-mono">
-                              + ${disbursedAmount.toLocaleString("es-CO")}
+                              {capitalTransformT > 0.08
+                                ? `+ $${disbursedAmount.toLocaleString("es-CO")}`
+                                : "$ 0 COP"}
                             </span>
                           </div>
-                          <div className="w-9 h-9 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center font-black">
-                            <CheckCircle2 className="w-5 h-5 text-sky-600" />
+                          <div
+                            className={`w-9 h-9 rounded-2xl flex items-center justify-center font-black ${
+                              capitalTransformT > 0.45
+                                ? "bg-emerald-100 text-emerald-600"
+                                : "bg-slate-100 text-slate-400"
+                            }`}
+                          >
+                            <CheckCircle2 className="w-5 h-5" />
                           </div>
                         </div>
 
@@ -381,7 +431,7 @@ export default function LuloStyleScrollExperience({
                             className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150"
                             style={{
                               width: `${Math.max(
-                                35,
+                                8,
                                 disbursementCountT * 100
                               )}%`,
                             }}
@@ -531,20 +581,80 @@ export default function LuloStyleScrollExperience({
           </div>
 
           {/* Right Half: Deep NEXT Navy Backdrop (Matches Scene 1 3D Illustration) */}
-          <div className="bg-[#081c45] min-h-[460px] lg:min-h-full flex items-center justify-center p-8 lg:p-0">
-            {/* Mobile-only preview of Scene 1 */}
-            <div className="lg:hidden w-[310px] rounded-[34px] overflow-hidden bg-[#081c45] border-2 border-sky-400/40 shadow-2xl">
-              <img
-                src="/assets/next-desembolso-3d.jpg"
-                alt="Desembolso NEXT"
-                className="w-full h-72 object-cover"
-              />
-              <div className="p-4 bg-white text-[#0f243c]">
-                <span className="text-[10px] font-bold text-sky-600 uppercase">
-                  Abono directo en cuenta
-                </span>
-                <div className="text-xl font-black text-[#0f243c]">
-                  + $150.000.000 COP
+          <div className="bg-[#081c45] min-h-[460px] lg:min-h-full flex items-center justify-center p-6 sm:p-8 lg:p-0">
+            {/* Mobile-only interactive Before -> With NEXT Capital Transformation */}
+            <div className="lg:hidden w-full max-w-[330px] rounded-[32px] overflow-hidden bg-[#081c45] border-2 border-sky-400/40 shadow-2xl">
+              <div className="relative h-80 w-full overflow-hidden">
+                <img
+                  src="/assets/next-empresario-sin-capital-3d.jpg"
+                  alt="Empresario sin capital antes de NEXT"
+                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-700 ${
+                    mobileWithNext ? "opacity-0 scale-105" : "opacity-100 scale-100"
+                  }`}
+                />
+                <img
+                  src="/assets/next-empresario-con-capital-3d.jpg"
+                  alt="Empresario con abundante capital con NEXT"
+                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-700 ${
+                    mobileWithNext ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                  }`}
+                />
+
+                {/* Top Toggle Pills: Antes vs Con NEXT */}
+                <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-center gap-1.5 p-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => setMobileWithNext(false)}
+                    className={`flex-1 py-1.5 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                      !mobileWithNext
+                        ? "bg-amber-400 text-slate-950 shadow-sm"
+                        : "text-white/75"
+                    }`}
+                  >
+                    Sin capital
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileWithNext(true)}
+                    className={`flex-1 py-1.5 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                      mobileWithNext
+                        ? "bg-sky-400 text-slate-950 shadow-sm"
+                        : "text-white/75"
+                    }`}
+                  >
+                    Con NEXT ✓
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 bg-white text-[#0f243c] transition-all duration-500">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] font-extrabold text-sky-600 uppercase tracking-wider">
+                    {mobileWithNext
+                      ? "Capital desembolsado con NEXT"
+                      : "Antes de NEXT • Sin liquidez"}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
+                      mobileWithNext
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}
+                  >
+                    {mobileWithNext ? "APROBADO ✓" : "SIN CUPO"}
+                  </span>
+                </div>
+                <div className="text-xl font-black text-[#0f243c] font-mono">
+                  {mobileWithNext ? "+ $150.000.000 COP" : "$ 0 COP"}
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-sky-100 mt-2.5 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${
+                      mobileWithNext
+                        ? "w-full bg-gradient-to-r from-sky-400 to-emerald-400"
+                        : "w-[8%] bg-amber-400"
+                    }`}
+                  />
                 </div>
               </div>
             </div>

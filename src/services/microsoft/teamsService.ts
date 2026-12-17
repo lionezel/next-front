@@ -116,29 +116,29 @@ export async function createMicrosoftTeamsMeeting(
     const token = await getMicrosoftGraphToken(tenantId, clientId, clientSecret);
 
     const eventPayload = {
-      subject: `🟣 Asesoría VIP Next: ${serviceName} - ${clientName}`,
+      subject: `Asesoría VIP Next: ${serviceName} - ${clientName}`,
       body: {
         contentType: "HTML",
         content: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b;">
-            <div style="background: linear-gradient(135deg, #4F52B2 0%, #3B3E99 100%); padding: 24px; border-radius: 12px 12px 0 0; color: #ffffff;">
-              <h2 style="margin: 0; font-size: 20px; font-weight: 800;">Next Connection Group • Microsoft Teams</h2>
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%); padding: 24px; border-radius: 12px 12px 0 0; color: #ffffff;">
+              <h2 style="margin: 0; font-size: 20px; font-weight: 800;">Next Connection Group • Sala Virtual</h2>
               <p style="margin: 6px 0 0; font-size: 14px; opacity: 0.9;">Cita VIP y Asesoría Personalizada</p>
             </div>
             <div style="padding: 24px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 12px 12px;">
               <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                <tr><td style="padding: 8px 0; color: #64748b; width: 140px;"><strong>Radicado:</strong></td><td style="font-weight: 700; color: #4F52B2;">${code || "CITA-VIP"}</td></tr>
+                <tr><td style="padding: 8px 0; color: #64748b; width: 140px;"><strong>Radicado:</strong></td><td style="font-weight: 700; color: #0284c7;">${code || "CITA-VIP"}</td></tr>
                 <tr><td style="padding: 8px 0; color: #64748b;"><strong>Cliente:</strong></td><td style="font-weight: 700;">${clientName}</td></tr>
                 <tr><td style="padding: 8px 0; color: #64748b;"><strong>Correo:</strong></td><td>${clientEmail}</td></tr>
                 <tr><td style="padding: 8px 0; color: #64748b;"><strong>Teléfono:</strong></td><td>${clientPhone || "No especificado"}</td></tr>
                 <tr><td style="padding: 8px 0; color: #64748b;"><strong>Servicio:</strong></td><td style="font-weight: 700;">${serviceName}</td></tr>
                 <tr><td style="padding: 8px 0; color: #64748b;"><strong>Fecha y Hora:</strong></td><td>${date} • ${timeSlot} (Hora Colombia)</td></tr>
-                <tr><td style="padding: 8px 0; color: #64748b;"><strong>Canal Oficial:</strong></td><td style="color: #4F52B2; font-weight: 700;">🟣 Microsoft Teams (Reunión Virtual)</td></tr>
+                <tr><td style="padding: 8px 0; color: #64748b;"><strong>Canal Oficial:</strong></td><td style="color: #0284c7; font-weight: 700;">Sala Virtual Next Connection Group</td></tr>
                 ${notes ? `<tr><td style="padding: 8px 0; color: #64748b;"><strong>Dudas / Notas:</strong></td><td>${notes}</td></tr>` : ""}
               </table>
-              <div style="margin-top: 24px; padding: 16px; background-color: #ede9fe; border-radius: 8px; border-left: 4px solid #6366f1;">
-                <p style="margin: 0; font-size: 13px; color: #4338ca;">
-                  Esta cita ha sido sincronizada automáticamente con Microsoft Teams y Outlook Calendar. Puedes unirte desde tu navegador, la app de Teams en PC o celular.
+              <div style="margin-top: 24px; padding: 16px; background-color: #e0f2fe; border-radius: 8px; border-left: 4px solid #0284c7;">
+                <p style="margin: 0; font-size: 13px; color: #0369a1;">
+                  Esta cita ha sido confirmada por Next Connection Group. Puedes unirte directamente desde el enlace de la reunión en tu navegador, PC o celular.
                 </p>
               </div>
             </div>
@@ -154,7 +154,7 @@ export async function createMicrosoftTeamsMeeting(
         timeZone: "SA Pacific Standard Time",
       },
       location: {
-        displayName: "Microsoft Teams (Reunión Virtual)",
+        displayName: "Sala Virtual Next Connection Group",
       },
       attendees: [
         {

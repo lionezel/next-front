@@ -1,11 +1,12 @@
 import React from "react";
+import Image from "next/image";
 import InteractiveAppointmentCenter from "@/src/features/hub/InteractiveAppointmentCenter";
 import HeroBackgroundAnimation from "@/src/components/common/HeroBackgroundAnimation";
-import { Calendar, CheckCircle2, ShieldCheck, MapPin } from "lucide-react";
+import { Calendar, CheckCircle2 } from "lucide-react";
 
 export const metadata = {
   title: "Agendar Cita | Next Connection Group",
-  description: "Agenda tu cita virtual por Microsoft Teams o presencial en nuestras sedes en Bogotá, Medellín y Cali. Asesoría 100% personalizada en crédito, inversiones, seguros y bienestar.",
+  description: "Agenda tu cita virtual por videollamada o presencial en nuestras sedes en Bogotá, Medellín y Cali. Asesoría 100% personalizada en crédito, inversiones, seguros y bienestar.",
 };
 
 export default function CitasPage() {
@@ -18,6 +19,17 @@ export default function CitasPage() {
         </div>
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-2 sm:space-y-3 relative z-10">
+          <div className="flex justify-center mb-1">
+            <Image
+              src="/logo-transparent.png"
+              alt="Next Connection Group"
+              width={110}
+              height={32}
+              className="h-6 sm:h-8 w-auto object-contain"
+              priority
+            />
+          </div>
+
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 shadow-2xs">
             <Calendar className="w-3.5 h-3.5 text-slate-500" />
             <span>Módulo de Agendamiento Oficial</span>
@@ -30,13 +42,13 @@ export default function CitasPage() {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-            Aparta tu horario con confirmación inmediata por <strong>Microsoft Teams</strong> o atención en sedes físicas de Bogotá, Medellín y Cali.
+            Aparta tu horario con confirmación inmediata por <strong>videollamada</strong> o atención en sedes físicas de Bogotá, Medellín y Cali.
           </p>
 
           <div className="hidden sm:flex flex-wrap items-center justify-center gap-6 pt-1 text-xs text-slate-600 font-medium">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Microsoft Teams automático</span>
+              <span>Videollamada automática</span>
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

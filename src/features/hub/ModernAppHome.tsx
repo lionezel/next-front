@@ -243,87 +243,90 @@ export default function ModernAppHome({
       {/* 3. HERO BANNER: Músculo Financiero, Limpio & Sin Ruido Visual */}
       <div className="mb-8">
         <div
-          className={`relative rounded-3xl overflow-hidden bg-gradient-to-br ${currentSlide.bgGradient} text-white shadow-xl shadow-sky-900/15 p-6 sm:p-8 transition-all duration-500 border border-sky-400/30`}
+          className={`relative rounded-3xl overflow-hidden bg-gradient-to-br ${currentSlide.bgGradient} text-white shadow-xl shadow-sky-900/15 px-5 pt-6 pb-5 sm:p-8 transition-all duration-500 border border-sky-400/30`}
         >
           {/* Subtle Ambient Glow */}
           <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-sky-300/20 blur-3xl pointer-events-none" />
           <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            <div className="md:col-span-7 space-y-3.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/25 shadow-xs">
-                <Sparkles className="w-3 h-3 text-cyan-200" />
-                {currentSlide.badge}
-              </span>
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-center">
+            {/* Visual Image: Avatar 3D Asesora (Top centered & refined on Mobile, Right on Desktop) */}
+            <div className="order-1 md:order-2 md:col-span-5 flex justify-center md:justify-end items-end relative md:min-h-[220px]">
+              {(currentSlide as any).isDisneyAvatar ? (
+                <div className="relative flex flex-col items-center">
+                  <div className="absolute top-2 md:-top-6 w-40 h-40 md:w-64 md:h-64 rounded-full bg-cyan-200/30 blur-2xl pointer-events-none anim-avatar-aura" />
 
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight drop-shadow-xs">
+                  <img
+                    src={currentSlide.image}
+                    alt="Asesora NEXT 3D"
+                    className="w-36 sm:w-44 md:w-64 lg:w-72 h-auto object-contain anim-avatar select-none pointer-events-none relative z-10 [mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)] md:[mask-image:none] md:-mb-6 lg:-mb-8 transition-transform duration-500"
+                  />
+
+                  {/* Trust Pill Badge */}
+                  <div className="relative -mt-3 md:mt-0 md:absolute md:bottom-1 md:left-1/2 md:-translate-x-1/2 z-20 text-[10px] text-white font-bold bg-slate-950/65 md:bg-slate-900/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 shadow-lg flex items-center justify-center gap-1.5 whitespace-nowrap anim-badge-float">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Asesora VIP • Blindaje Patrimonial</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative w-full max-w-[300px] md:w-64 h-40 md:h-48 rounded-2xl overflow-hidden border border-white/25 shadow-xl shadow-sky-950/25">
+                  <img
+                    src={currentSlide.image}
+                    alt={currentSlide.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-sky-950/70 via-transparent to-transparent" />
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5 text-[10px] text-white font-semibold bg-sky-950/55 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/20 flex items-center gap-1.5">
+                    <Award className="w-3 h-3 text-cyan-300" />
+                    <span>Acompañamiento 100% digital</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Text Content (Centered & structured on Mobile, Left on Desktop) */}
+            <div className="order-2 md:order-1 md:col-span-7 space-y-3.5 text-center md:text-left">
+              <div className="flex justify-center md:justify-start">
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white border border-white/25 shadow-xs">
+                  <Sparkles className="w-3 h-3 text-cyan-200" />
+                  {currentSlide.badge}
+                </span>
+              </div>
+
+              <h1 className="text-[22px] sm:text-2xl lg:text-3xl font-black text-white leading-[1.15] tracking-tight drop-shadow-xs">
                 {currentSlide.title}{" "}
                 <span className={currentSlide.accentColor}>
                   {currentSlide.highlight}
                 </span>
               </h1>
 
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-2 bg-white/10 md:bg-transparent border border-white/15 md:border-0 rounded-2xl p-3.5 md:p-0 md:pt-1 text-left backdrop-blur-xs md:backdrop-blur-none">
                 {currentSlide.subfeatures.map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-2 text-xs text-sky-50 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-cyan-200 shrink-0" />
+                  <div key={idx} className="flex items-start gap-2 text-xs text-sky-50 font-medium leading-snug">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-cyan-200 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </div>
                 ))}
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              {/* Action Buttons: Clean 2-col row on Mobile, inline flex on Desktop */}
+              <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2.5 pt-1">
                 <button
                   onClick={() => handleServiceClick(currentSlide.vertical)}
-                  className="h-10 px-5 rounded-full bg-white hover:bg-sky-50 text-sky-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-sky-950/20 transition-transform active:scale-95 cursor-pointer"
+                  className="h-11 md:h-10 px-3 sm:px-5 rounded-full bg-white hover:bg-sky-50 text-sky-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-sky-950/20 transition-transform active:scale-95 cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 text-sky-600 fill-sky-500" />
-                  <span>{currentSlide.primaryCta}</span>
+                  <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 fill-sky-500 shrink-0" />
+                  <span className="truncate">{currentSlide.primaryCta}</span>
                 </button>
 
                 <button
                   onClick={() => handleBookingClick(currentSlide.vertical)}
-                  className="h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-11 md:h-10 px-3 sm:px-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Calendar className="w-4 h-4 text-sky-200" />
-                  <span>{currentSlide.secondaryCta}</span>
+                  <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-200 shrink-0" />
+                  <span className="truncate">{currentSlide.secondaryCta}</span>
                 </button>
               </div>
-            </div>
-
-            {/* Right Side Visual Image: Avatar 3D Asesora */}
-            <div className="md:col-span-5 hidden md:flex justify-end items-end relative min-h-[220px]">
-              {(currentSlide as any).isDisneyAvatar ? (
-                <div className="relative flex flex-col items-center">
-                  <div className="absolute inset-0 -top-6 w-64 h-64 rounded-full bg-cyan-300/35 blur-2xl pointer-events-none anim-avatar-aura" />
-
-                  <img
-                    src={currentSlide.image}
-                    alt="Asesora NEXT 3D"
-                    className="w-64 lg:w-72 h-auto object-contain anim-avatar select-none pointer-events-none relative z-10 -mb-6 sm:-mb-8 transition-transform duration-500"
-                  />
-
-                  {/* Trust Pill Badge */}
-                  <div className="absolute bottom-1 left-0 right-0 z-20 text-[10px] text-white font-bold bg-slate-900/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 shadow-xl flex items-center justify-center gap-1.5 whitespace-nowrap anim-badge-float">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Asesora VIP • Blindaje Patrimonial</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="relative w-64 h-48 rounded-2xl overflow-hidden border-2 border-white/30 shadow-2xl shadow-sky-950/30">
-                  <img
-                    src={currentSlide.image}
-                    alt={currentSlide.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-sky-950/60 via-transparent to-transparent" />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 text-[10px] text-white font-semibold bg-sky-950/50 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/20 flex items-center gap-1.5">
-                    <Award className="w-3 h-3 text-cyan-300" />
-                    <span>Acompañamiento 100% digital</span>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 

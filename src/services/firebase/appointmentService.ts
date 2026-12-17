@@ -90,17 +90,17 @@ export function generateOutlookCalendarUrl(appointment: {
   }
   const endTimeISO = `${date}T${pad(endHour)}:${pad(endMinute)}:00`;
 
-  const subject = encodeURIComponent(`🟣 Asesoría VIP Next: ${serviceName} (${code || "Confirmada"})`);
+  const subject = encodeURIComponent(`Asesoría VIP Next: ${serviceName} (${code || "Confirmada"})`);
   const body = encodeURIComponent(
     `Asesoría asignada con Especialista de Next Connection Group.\n` +
       `Código de Cita: ${code || "N/A"}\n` +
       `Cliente: ${clientName || "Estimado Usuario"}\n` +
-      `Modalidad: ${modality === "virtual" ? "Reunión Virtual por Microsoft Teams" : `Presencial (${branch || ""})`}\n` +
-      (meetUrl ? `\nEnlace de Microsoft Teams: ${meetUrl}\n` : "") +
+      `Modalidad: ${modality === "virtual" ? "Reunión Virtual (Next Connection Group)" : `Presencial (${branch || ""})`}\n` +
+      (meetUrl ? `\nEnlace de Videollamada: ${meetUrl}\n` : "") +
       `\nPor favor conectarse puntualmente.`
   );
   const location = encodeURIComponent(
-    modality === "virtual" && meetUrl ? meetUrl : branch || "Microsoft Teams"
+    modality === "virtual" && meetUrl ? meetUrl : branch || "Sala Virtual Next Connection Group"
   );
 
   return `https://outlook.live.com/calendar/0/deeplink/compose?subject=${subject}&startdt=${startTimeISO}&enddt=${endTimeISO}&body=${body}&location=${location}`;

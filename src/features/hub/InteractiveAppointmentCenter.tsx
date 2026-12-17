@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar as CalendarIcon,
@@ -480,7 +481,7 @@ export default function InteractiveAppointmentCenter() {
       `DTSTART:${startStr}`,
       `DTEND:${endStr}`,
       `SUMMARY:Asesoría: ${serviceName} - Next Connection Group`,
-      `DESCRIPTION:Cita confirmada (Radicado: ${code}). Reunión Oficial Microsoft Teams: ${meetUrl || "Atención presencial"}`,
+      `DESCRIPTION:Cita confirmada (Radicado: ${code}). Sala Virtual Next Connection Group: ${meetUrl || "Atención presencial"}`,
       `LOCATION:${meetUrl || "Sede Corporativa"}`,
       "STATUS:CONFIRMED",
       "END:VEVENT",
@@ -633,22 +634,28 @@ export default function InteractiveAppointmentCenter() {
                       onClick={() => setModality("virtual")}
                       className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
                         modality === "virtual"
-                          ? "border-[#5B5FC7] bg-[#5B5FC7] text-white shadow-md font-bold"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-[#5B5FC7]/40"
+                          ? "border-sky-600 bg-sky-600 text-white shadow-md font-bold"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-sky-500/40"
                       }`}
                     >
-                      <div className={`w-6 h-6 shrink-0 rounded-lg flex items-center justify-center ${modality === "virtual" ? "bg-white/20 text-white" : "bg-[#5B5FC7]/10 text-[#5B5FC7]"}`}>
-                        <Video className="w-3.5 h-3.5" />
+                      <div className="px-1.5 py-1 shrink-0 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shadow-2xs">
+                        <Image
+                          src="/logo-transparent.png"
+                          alt="Next Connection Group"
+                          width={44}
+                          height={14}
+                          className="h-3.5 w-auto object-contain"
+                        />
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs font-bold truncate flex items-center gap-1.5">
-                          <span>Microsoft Teams</span>
-                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${modality === "virtual" ? "bg-white/20 text-white" : "bg-purple-100 text-[#5B5FC7]"}`}>
+                          <span>Videollamada</span>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${modality === "virtual" ? "bg-white/20 text-white" : "bg-sky-100 text-sky-700"}`}>
                             Oficial
                           </span>
                         </div>
-                        <div className={`text-[10px] truncate ${modality === "virtual" ? "text-indigo-100" : "text-slate-500"}`}>
-                          Reunión en vivo por Teams
+                        <div className={`text-[10px] truncate ${modality === "virtual" ? "text-sky-100" : "text-slate-500"}`}>
+                          Sala virtual Next Connection Group
                         </div>
                       </div>
                     </button>
@@ -902,7 +909,7 @@ export default function InteractiveAppointmentCenter() {
                     <span className="text-slate-600">{selectedDate} a las {selectedTime}</span>
                   </div>
                   <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {modality === "virtual" ? "🟣 Microsoft Teams (Virtual)" : selectedBranch}
+                    {modality === "virtual" ? "Videollamada • Next Connection Group" : selectedBranch}
                   </span>
                 </div>
 
@@ -1053,41 +1060,47 @@ export default function InteractiveAppointmentCenter() {
 
                   {confirmedAppt.meetUrl && (
                     <div className="pt-3 border-t border-slate-200/80 space-y-2">
-                      <div className="p-3.5 rounded-xl bg-gradient-to-br from-[#4F52B2]/10 via-[#5B5FC7]/10 to-indigo-50 border border-[#5B5FC7]/30 shadow-xs">
-                        <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="p-3.5 rounded-xl bg-gradient-to-br from-sky-50 via-white to-slate-50 border border-sky-200/90 shadow-xs">
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
                           <div className="flex items-center gap-2">
                             <span className="relative flex h-2.5 w-2.5">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5B5FC7] opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#5B5FC7]"></span>
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-500 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-600"></span>
                             </span>
-                            <span className="text-xs font-black text-[#4F52B2] tracking-wide">
-                              SALA OFICIAL EN MICROSOFT TEAMS
+                            <span className="text-xs font-black text-slate-900 tracking-wide">
+                              SALA VIRTUAL OFICIAL
                             </span>
                           </div>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#5B5FC7]/15 text-[#4F52B2]">
-                            Microsoft 365
-                          </span>
+                          <div className="px-2 py-1 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shadow-2xs">
+                            <Image
+                              src="/logo-transparent.png"
+                              alt="Next Connection Group"
+                              width={64}
+                              height={18}
+                              className="h-3.5 sm:h-4 w-auto object-contain"
+                            />
+                          </div>
                         </div>
 
                         <a
                           href={confirmedAppt.meetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full py-2.5 px-3 rounded-xl bg-[#5B5FC7] hover:bg-[#4F52B2] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
+                          className="w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
                         >
                           <Video className="w-4 h-4 text-white" />
-                          <span>Unirse a la Reunión en Teams</span>
+                          <span>Unirse a la Videollamada</span>
                           <ExternalLink className="w-3.5 h-3.5 text-white/80" />
                         </a>
 
-                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#5B5FC7]/15 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-sky-200/60 text-[11px]">
                           <span className="text-slate-600 truncate font-mono text-[10px] flex-1">
                             {confirmedAppt.meetUrl}
                           </span>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(confirmedAppt.meetUrl)}
-                            className="px-2.5 py-1 rounded-md border border-[#5B5FC7]/30 bg-white text-[11px] font-bold text-[#4F52B2] hover:bg-slate-50 flex items-center gap-1 shrink-0"
+                            className="px-2.5 py-1 rounded-md border border-sky-200 bg-white text-[11px] font-bold text-sky-700 hover:bg-sky-50 flex items-center gap-1 shrink-0"
                           >
                             {copiedLink ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                             <span>{copiedLink ? "Copiado" : "Copiar"}</span>
@@ -1096,8 +1109,8 @@ export default function InteractiveAppointmentCenter() {
                       </div>
 
                       <div className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1.5 flex-wrap">
-                        <span>📧 Invitación enviada a tu correo y al calendario de Microsoft 365</span>
-                        <strong className="text-[#4F52B2] font-semibold">(ceo@nextconnectiongroup.com)</strong>
+                        <span>📧 Invitación enviada a tu correo y al calendario de Next Connection Group</span>
+                        <strong className="text-sky-700 font-semibold">(ceo@nextconnectiongroup.com)</strong>
                       </div>
                     </div>
                   )}
@@ -1111,10 +1124,10 @@ export default function InteractiveAppointmentCenter() {
                         href={confirmedAppt.outlookCalendarUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full p-2.5 rounded-xl bg-[#5B5FC7] hover:bg-[#4F52B2] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition-all"
+                        className="w-full p-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition-all"
                       >
                         <CalendarPlus className="w-4 h-4" />
-                        <span>Añadir a Outlook / Teams</span>
+                        <span>Añadir a Outlook Calendar</span>
                       </a>
                     )}
                     {confirmedAppt.googleCalendarUrl && (

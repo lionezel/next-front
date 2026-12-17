@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
-export type PixelResolutionMode = "retro" | "hd-pixel" | "voxel-crisp";
+export type PixelResolutionMode = "retro" | "hd-pixel" | "voxel-crisp" | "animated-hd";
 
 export interface NextIndustrialGrowth3DProps {
   /** Normalized scroll progress from 0.0 to 1.0 */
@@ -12,7 +12,7 @@ export interface NextIndustrialGrowth3DProps {
   activeScene: number;
   /** Reduced motion preference */
   reducedMotion?: boolean;
-  /** Pixelation resolution mode ("retro" = 3.2x pixel, "hd-pixel" = 2.2x pixel, "voxel-crisp" = 1x) */
+  /** Render style mode (defaults to smooth stylized 3D "animated-hd") */
   pixelMode?: PixelResolutionMode;
 }
 
@@ -30,7 +30,7 @@ function lerp(a: number, b: number, t: number) {
 }
 
 /**
- * Elastic ease-out for voxel blocks dropping & snapping into place
+ * Elastic ease-out for stylized animated modules popping & settling into place
  */
 function easeOutBack(x: number): number {
   const c1 = 1.70158;
@@ -40,98 +40,166 @@ function easeOutBack(x: number): number {
 }
 
 /**
- * Creates a crisp Pixel-Art CanvasTexture (with NearestFilter) for the 3D NEXT Corporate Card
+ * Creates a smooth rounded-corner 3D box (centered at origin) for a soft stylized animated look
  */
-function createPixelArtCardTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  // Low-res pixel-art canvas (128x80) scaled with NearestFilter for authentic pixel-art typography!
-  canvas.width = 128;
-  canvas.height = 80;
-  const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
+function createRoundedBoxGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  radius = 0.08,
+  smoothness = 4
+): THREE.BufferGeometry {
+  const r = Math.min(radius, width * 0.45, depth * 0.45);
+  const hw = width / 2;
+  const hd = depth / 2;
 
-  // Deep Navy Background
-  ctx.fillStyle = "#081C45";
-  ctx.fillRect(0, 0, 128, 80);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  shape.lineTo(hw, hd - r);
+  shape.quadraticCurveTo(hw, hd, hw - r, hd);
+  shape.lineTo(-hw + r, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  shape.lineTo(-hw, -hd + r);
+  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
 
-  // Stepped Pixel-Art Diagonal Sky-Blue Gradient Bands
-  const bands = [
-    { color: "#0C2D6B", x: 35, w: 30 },
-    { color: "#0369A1", x: 60, w: 28 },
-    { color: "#0284C7", x: 84, w: 26 },
-    { color: "#38BDF8", x: 104, w: 24 },
-  ];
-  bands.forEach((b) => {
-    ctx.fillStyle = b.color;
-    for (let y = 0; y < 80; y += 2) {
-      const shift = Math.floor(y * 0.45);
-      ctx.fillRect(b.x - shift, y, b.w, 2);
-    }
+  const bevel = Math.min(r * 0.45, height * 0.3);
+  const extrudeDepth = Math.max(0.01, height - bevel * 2);
+
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelSegments: smoothness,
+    steps: 1,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    curveSegments: smoothness * 2,
   });
 
-  // Outer Pixel Border (Light Sky Blue)
-  ctx.fillStyle = "#7DD3FC";
-  ctx.fillRect(2, 2, 124, 2);
-  ctx.fillRect(2, 76, 124, 2);
-  ctx.fillRect(2, 2, 2, 76);
-  ctx.fillRect(124, 2, 2, 76);
+  // Orient so height is along Y axis and geometry is centered at (0, 0, 0)
+  geometry.rotateX(-Math.PI / 2);
+  geometry.center();
+  return geometry;
+}
 
-  // Corner Pixel Rivets
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(4, 4, 2, 2);
-  ctx.fillRect(122, 4, 2, 2);
-  ctx.fillRect(4, 74, 2, 2);
-  ctx.fillRect(122, 74, 2, 2);
+/**
+ * Creates a high-resolution, smooth CanvasTexture for the 3D NEXT Corporate Card
+ */
+function createAnimatedCardTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 400;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
-  // Pixel EMV Gold Chip (Left)
-  ctx.fillStyle = "#F59E0B";
-  ctx.fillRect(10, 26, 18, 14);
-  ctx.fillStyle = "#FDE68A";
-  ctx.fillRect(12, 28, 14, 10);
-  ctx.fillStyle = "#B45309";
-  ctx.fillRect(18, 26, 2, 14);
-  ctx.fillRect(10, 32, 18, 2);
+  // Smooth Corporate Navy-to-Sky Diagonal Gradient
+  const bgGrad = ctx.createLinearGradient(0, 0, 640, 400);
+  bgGrad.addColorStop(0, "#07183B");
+  bgGrad.addColorStop(0.45, "#0C2D6B");
+  bgGrad.addColorStop(0.78, "#0284C7");
+  bgGrad.addColorStop(1, "#38BDF8");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 640, 400);
 
-  // Pixel-Art "NEXT" Logo Text
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "bold 18px monospace";
-  ctx.fillText("NE", 34, 39);
-  ctx.fillStyle = "#38BDF8";
-  ctx.fillText(">", 56, 39);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillText("XT", 67, 39);
+  // Soft decorative glowing orbs
+  const orb1 = ctx.createRadialGradient(540, 70, 10, 540, 70, 210);
+  orb1.addColorStop(0, "rgba(125, 211, 252, 0.48)");
+  orb1.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = orb1;
+  ctx.fillRect(0, 0, 640, 400);
 
-  // Bottom Pixel Label
-  ctx.fillStyle = "#BAE6FD";
-  ctx.font = "bold 8px monospace";
-  ctx.fillText("CREDITO EMPRESAS", 10, 58);
+  const orb2 = ctx.createRadialGradient(110, 350, 10, 110, 350, 200);
+  orb2.addColorStop(0, "rgba(16, 185, 129, 0.28)");
+  orb2.addColorStop(1, "rgba(16, 185, 129, 0)");
+  ctx.fillStyle = orb2;
+  ctx.fillRect(0, 0, 640, 400);
 
-  // Bottom White Pixel Number Blocks
-  ctx.fillStyle = "#FFFFFF";
-  for (let i = 0; i < 4; i++) {
-    ctx.fillRect(10 + i * 16, 64, 12, 3);
+  // Sleek inner border
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 612, 372, 24);
+  ctx.stroke();
+
+  // Metallic Gold EMV Chip (Rounded)
+  const chipGrad = ctx.createLinearGradient(52, 132, 138, 200);
+  chipGrad.addColorStop(0, "#FDE68A");
+  chipGrad.addColorStop(0.5, "#F59E0B");
+  chipGrad.addColorStop(1, "#D97706");
+  ctx.fillStyle = chipGrad;
+  ctx.beginPath();
+  ctx.roundRect(52, 132, 86, 66, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(146, 64, 14, 0.55)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(95, 132);
+  ctx.lineTo(95, 198);
+  ctx.moveTo(52, 165);
+  ctx.lineTo(138, 165);
+  ctx.stroke();
+
+  // Contactless Waves Icon
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(166, 165, 12 + i * 10, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.stroke();
   }
 
-  // Pixel Mastercard-style Overlapping Squares/Circles Bottom Right
-  ctx.fillStyle = "#38BDF8";
-  ctx.fillRect(96, 56, 12, 12);
-  ctx.fillStyle = "#10B981";
-  ctx.fillRect(104, 56, 12, 12);
+  // Clean Corporate "NE>XT" Typography
+  ctx.font = "900 72px system-ui, -apple-system, 'Segoe UI', sans-serif";
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(104, 56, 4, 12);
+  ctx.fillText("NE", 220, 188);
+  ctx.fillStyle = "#38BDF8";
+  ctx.fillText("➔", 322, 186);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText("XT", 392, 188);
+
+  // Subtitle Badge
+  ctx.font = "700 22px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#BAE6FD";
+  ctx.fillText("CRÉDITO EMPRESAS", 54, 286);
+
+  // Soft Masked Card Number Dots
+  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+  for (let g = 0; g < 4; g++) {
+    for (let d = 0; d < 4; d++) {
+      ctx.beginPath();
+      ctx.arc(60 + g * 88 + d * 15, 326, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Overlapping Modern Emblem (Bottom Right)
+  ctx.fillStyle = "rgba(56, 189, 248, 0.92)";
+  ctx.beginPath();
+  ctx.arc(522, 314, 30, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(16, 185, 129, 0.9)";
+  ctx.beginPath();
+  ctx.arc(558, 314, 30, 0, Math.PI * 2);
+  ctx.fill();
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
 }
 
 /**
- * Builds a charming 3D Voxel Character (Entrepreneur or Operator) out of crisp pixel cubes!
+ * Builds a charming stylized 3D animated character (smooth rounded proportions, expressive eyes & soft shading)
  */
-function buildVoxelCharacter(options: {
+function buildAnimatedCharacter(options: {
   suitColor: number;
   shirtColor: number;
   tieColor?: number;
@@ -144,174 +212,265 @@ function buildVoxelCharacter(options: {
   headGroup: THREE.Group;
 } {
   const root = new THREE.Group();
-  const u = 0.09; // Base voxel unit size
+  const u = 0.092;
 
   const suitMat = new THREE.MeshStandardMaterial({
     color: options.suitColor,
-    roughness: 0.4,
+    roughness: 0.42,
+    metalness: 0.05,
   });
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xf1c29d,
-    roughness: 0.5,
+    color: 0xf6c7a4,
+    roughness: 0.48,
+  });
+  const blushMat = new THREE.MeshStandardMaterial({
+    color: 0xf48fb1,
+    roughness: 0.6,
+    transparent: true,
+    opacity: 0.55,
   });
   const shirtMat = new THREE.MeshStandardMaterial({
     color: options.shirtColor,
     roughness: 0.35,
   });
   const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.4,
+    color: 0x162032,
+    roughness: 0.35,
+  });
+  const whiteMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.2,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.25,
   });
   const shoeMat = new THREE.MeshStandardMaterial({
     color: 0x1e293b,
-    roughness: 0.5,
+    roughness: 0.4,
   });
 
-  // Voxel Shoes & Legs
-  const legGeo = new THREE.BoxGeometry(u * 1.3, u * 3.8, u * 1.4);
-  const shoeGeo = new THREE.BoxGeometry(u * 1.4, u * 0.9, u * 1.9);
+  // Smooth Capsule Legs & Rounded Shoes
+  const legGeo = new THREE.CapsuleGeometry(u * 0.62, u * 2.4, 8, 14);
+  const shoeGeo = new THREE.SphereGeometry(u * 0.78, 14, 12);
 
   const leftLeg = new THREE.Mesh(legGeo, suitMat);
-  leftLeg.position.set(-u * 0.85, u * 2.3, 0);
+  leftLeg.position.set(-u * 0.82, u * 2.25, 0);
   leftLeg.castShadow = true;
   root.add(leftLeg);
 
   const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
-  leftShoe.position.set(-u * 0.85, u * 0.45, u * 0.25);
+  leftShoe.scale.set(0.95, 0.58, 1.35);
+  leftShoe.position.set(-u * 0.82, u * 0.45, u * 0.25);
+  leftShoe.castShadow = true;
   root.add(leftShoe);
 
   const rightLeg = new THREE.Mesh(legGeo, suitMat);
-  rightLeg.position.set(u * 0.85, u * 2.3, 0);
+  rightLeg.position.set(u * 0.82, u * 2.25, 0);
   rightLeg.castShadow = true;
   root.add(rightLeg);
 
   const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
-  rightShoe.position.set(u * 0.85, u * 0.45, u * 0.25);
+  rightShoe.scale.set(0.95, 0.58, 1.35);
+  rightShoe.position.set(u * 0.82, u * 0.45, u * 0.25);
+  rightShoe.castShadow = true;
   root.add(rightShoe);
 
-  // Voxel Torso (Blazer)
-  const torsoGeo = new THREE.BoxGeometry(u * 3.4, u * 4.4, u * 2.0);
+  // Smooth Stylized Torso (Rounded Capsule Blazer)
+  const torsoGeo = new THREE.CapsuleGeometry(u * 1.48, u * 2.2, 12, 20);
   const torso = new THREE.Mesh(torsoGeo, suitMat);
-  torso.position.set(0, u * 6.2, 0);
+  torso.scale.set(1.08, 1.0, 0.76);
+  torso.position.set(0, u * 6.0, 0);
   torso.castShadow = true;
   root.add(torso);
 
-  // Voxel Shirt Front
-  const shirtGeo = new THREE.BoxGeometry(u * 1.4, u * 3.6, u * 0.3);
-  const shirt = new THREE.Mesh(shirtGeo, shirtMat);
-  shirt.position.set(0, u * 6.4, u * 0.95);
+  // Neck
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(u * 0.55, u * 0.62, u * 0.9, 14),
+    skinMat
+  );
+  neck.position.set(0, u * 8.45, 0);
+  root.add(neck);
+
+  // Shirt Collar / V-Front
+  const shirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(u * 0.68, u * 0.42, u * 3.1, 14),
+    shirtMat
+  );
+  shirt.scale.set(1.0, 1.0, 0.35);
+  shirt.position.set(0, u * 6.55, u * 0.92);
   root.add(shirt);
 
-  // Voxel Sky-Blue Tie for the Entrepreneur
+  // Stylized Sky-Blue Tie for the Entrepreneur
   if (options.tieColor) {
     const tieMat = new THREE.MeshStandardMaterial({
       color: options.tieColor,
       emissive: options.tieColor,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.22,
       roughness: 0.25,
     });
-    const tieGeo = new THREE.BoxGeometry(u * 0.65, u * 2.8, u * 0.38);
-    const tie = new THREE.Mesh(tieGeo, tieMat);
-    tie.position.set(0, u * 6.2, u * 1.02);
+    const tie = new THREE.Mesh(
+      new THREE.CapsuleGeometry(u * 0.26, u * 2.1, 6, 12),
+      tieMat
+    );
+    tie.scale.set(1.0, 1.0, 0.45);
+    tie.position.set(0, u * 6.25, u * 1.12);
     root.add(tie);
   }
 
-  // Voxel Head Group
+  // Expressive Stylized Head Group
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, u * 10.4, 0);
+  headGroup.position.set(0, u * 10.35, 0);
   root.add(headGroup);
 
-  const headCube = new THREE.Mesh(
-    new THREE.BoxGeometry(u * 3.2, u * 3.2, u * 3.0),
+  const headSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(u * 1.85, 22, 18),
     skinMat
   );
-  headCube.castShadow = true;
-  headGroup.add(headCube);
+  headSphere.scale.set(1.0, 1.04, 0.96);
+  headSphere.castShadow = true;
+  headGroup.add(headSphere);
 
-  // Voxel Eyes
-  const eyeGeo = new THREE.BoxGeometry(u * 0.45, u * 0.55, u * 0.2);
+  // Cute Rounded Ears
+  const earGeo = new THREE.SphereGeometry(u * 0.42, 12, 10);
+  const leftEar = new THREE.Mesh(earGeo, skinMat);
+  leftEar.position.set(-u * 1.82, -u * 0.05, 0);
+  headGroup.add(leftEar);
+
+  const rightEar = new THREE.Mesh(earGeo, skinMat);
+  rightEar.position.set(u * 1.82, -u * 0.05, 0);
+  headGroup.add(rightEar);
+
+  // Expressive Animated Eyes + Catchlights
+  const eyeGeo = new THREE.SphereGeometry(u * 0.28, 12, 12);
+  const glintGeo = new THREE.SphereGeometry(u * 0.1, 8, 8);
+
   const leftEye = new THREE.Mesh(eyeGeo, darkMat);
-  leftEye.position.set(-u * 0.7, u * 0.2, u * 1.52);
+  leftEye.position.set(-u * 0.65, u * 0.18, u * 1.66);
   headGroup.add(leftEye);
 
+  const leftGlint = new THREE.Mesh(glintGeo, whiteMat);
+  leftGlint.position.set(-u * 0.56, u * 0.28, u * 1.86);
+  headGroup.add(leftGlint);
+
   const rightEye = new THREE.Mesh(eyeGeo, darkMat);
-  rightEye.position.set(u * 0.7, u * 0.2, u * 1.52);
+  rightEye.position.set(u * 0.65, u * 0.18, u * 1.66);
   headGroup.add(rightEye);
 
-  // Voxel Executive Glasses for the Entrepreneur
+  const rightGlint = new THREE.Mesh(glintGeo, whiteMat);
+  rightGlint.position.set(u * 0.74, u * 0.28, u * 1.86);
+  headGroup.add(rightGlint);
+
+  // Soft Rosy Cheeks
+  const cheekGeo = new THREE.SphereGeometry(u * 0.3, 10, 10);
+  const leftCheek = new THREE.Mesh(cheekGeo, blushMat);
+  leftCheek.scale.set(1.15, 0.65, 0.4);
+  leftCheek.position.set(-u * 1.02, -u * 0.28, u * 1.54);
+  headGroup.add(leftCheek);
+
+  const rightCheek = new THREE.Mesh(cheekGeo, blushMat);
+  rightCheek.scale.set(1.15, 0.65, 0.4);
+  rightCheek.position.set(u * 1.02, -u * 0.28, u * 1.54);
+  headGroup.add(rightCheek);
+
+  // Friendly Smile (Curved Torus Arc)
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(u * 0.42, u * 0.075, 8, 16, Math.PI * 0.75),
+    darkMat
+  );
+  smile.position.set(0, -u * 0.38, u * 1.68);
+  smile.rotation.z = Math.PI * 1.125;
+  headGroup.add(smile);
+
+  // Stylish Rounded Executive Glasses
   if (options.hasGlasses) {
     const frameMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0284c7,
-      emissiveIntensity: 0.2,
+      emissiveIntensity: 0.22,
+      roughness: 0.2,
+      metalness: 0.35,
     });
-    const glassBridge = new THREE.Mesh(
-      new THREE.BoxGeometry(u * 2.6, u * 0.22, u * 0.28),
+    const rimGeo = new THREE.TorusGeometry(u * 0.48, u * 0.08, 10, 20);
+    const leftRim = new THREE.Mesh(rimGeo, frameMat);
+    leftRim.position.set(-u * 0.66, u * 0.18, u * 1.8);
+    headGroup.add(leftRim);
+
+    const rightRim = new THREE.Mesh(rimGeo, frameMat);
+    rightRim.position.set(u * 0.66, u * 0.18, u * 1.8);
+    headGroup.add(rightRim);
+
+    const bridge = new THREE.Mesh(
+      new THREE.CapsuleGeometry(u * 0.07, u * 0.34, 4, 8),
       frameMat
     );
-    glassBridge.position.set(0, u * 0.45, u * 1.58);
-    headGroup.add(glassBridge);
+    bridge.rotation.z = Math.PI / 2;
+    bridge.position.set(0, u * 0.22, u * 1.82);
+    headGroup.add(bridge);
   }
 
-  // Voxel Hair or Safety Hardhat
+  // Stylized Hair or Curved Safety Hardhat
   if (options.hardhatColor) {
     const hatMat = new THREE.MeshStandardMaterial({
       color: options.hardhatColor,
-      roughness: 0.25,
+      roughness: 0.22,
+      metalness: 0.1,
     });
-    const hatMain = new THREE.Mesh(
-      new THREE.BoxGeometry(u * 3.5, u * 1.2, u * 3.4),
+    const hatDome = new THREE.Mesh(
+      new THREE.SphereGeometry(u * 2.02, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
       hatMat
     );
-    hatMain.position.set(0, u * 1.8, 0);
-    headGroup.add(hatMain);
+    hatDome.position.set(0, u * 0.35, 0);
+    hatDome.castShadow = true;
+    headGroup.add(hatDome);
 
-    const hatVisor = new THREE.Mesh(
-      new THREE.BoxGeometry(u * 3.5, u * 0.35, u * 0.8),
+    const hatBrim = new THREE.Mesh(
+      new THREE.CylinderGeometry(u * 2.15, u * 2.2, u * 0.24, 24),
       hatMat
     );
-    hatVisor.position.set(0, u * 1.35, u * 1.8);
-    headGroup.add(hatVisor);
+    hatBrim.position.set(0, u * 0.45, u * 0.28);
+    hatBrim.scale.set(1.0, 1.0, 1.12);
+    headGroup.add(hatBrim);
   } else {
-    // Layered Voxel Hair for Entrepreneur
-    const hairTop = new THREE.Mesh(
-      new THREE.BoxGeometry(u * 3.5, u * 1.0, u * 3.3),
+    // Soft Sculpted Animated Hair
+    const hairCrown = new THREE.Mesh(
+      new THREE.SphereGeometry(u * 1.98, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
       darkMat
     );
-    hairTop.position.set(0, u * 1.8, -u * 0.05);
-    headGroup.add(hairTop);
+    hairCrown.position.set(0, u * 0.25, -u * 0.12);
+    hairCrown.castShadow = true;
+    headGroup.add(hairCrown);
 
-    const hairBack = new THREE.Mesh(
-      new THREE.BoxGeometry(u * 3.4, u * 2.4, u * 0.8),
+    const hairQuiff = new THREE.Mesh(
+      new THREE.SphereGeometry(u * 1.15, 16, 14),
       darkMat
     );
-    hairBack.position.set(0, u * 0.6, -u * 1.35);
-    headGroup.add(hairBack);
+    hairQuiff.scale.set(1.35, 0.72, 0.95);
+    hairQuiff.position.set(u * 0.22, u * 1.72, u * 0.55);
+    headGroup.add(hairQuiff);
   }
 
-  // Voxel Arms
-  const armGeo = new THREE.BoxGeometry(u * 1.1, u * 3.6, u * 1.2);
-  const handGeo = new THREE.BoxGeometry(u * 1.0, u * 0.9, u * 1.0);
+  // Smooth Capsule Arms & Rounded Hands
+  const armGeo = new THREE.CapsuleGeometry(u * 0.48, u * 2.25, 8, 14);
+  const handGeo = new THREE.SphereGeometry(u * 0.52, 12, 12);
 
   const leftArm = new THREE.Group();
-  leftArm.position.set(-u * 2.3, u * 8.0, 0);
+  leftArm.position.set(-u * 2.05, u * 7.65, 0);
   const leftArmMesh = new THREE.Mesh(armGeo, suitMat);
-  leftArmMesh.position.set(0, -u * 1.6, 0);
+  leftArmMesh.position.set(0, -u * 1.45, 0);
   leftArmMesh.castShadow = true;
   leftArm.add(leftArmMesh);
   const leftHand = new THREE.Mesh(handGeo, skinMat);
-  leftHand.position.set(0, -u * 3.6, 0);
+  leftHand.position.set(0, -u * 3.05, 0);
   leftArm.add(leftHand);
   root.add(leftArm);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(u * 2.3, u * 8.0, 0);
+  rightArm.position.set(u * 2.05, u * 7.65, 0);
   const rightArmMesh = new THREE.Mesh(armGeo, suitMat);
-  rightArmMesh.position.set(0, -u * 1.6, 0);
+  rightArmMesh.position.set(0, -u * 1.45, 0);
   rightArmMesh.castShadow = true;
   rightArm.add(rightArmMesh);
   const rightHand = new THREE.Mesh(handGeo, skinMat);
-  rightHand.position.set(0, -u * 3.6, 0);
+  rightHand.position.set(0, -u * 3.05, 0);
   rightArm.add(rightHand);
   root.add(rightArm);
 
@@ -319,33 +478,42 @@ function buildVoxelCharacter(options: {
 }
 
 /**
- * Helper to create a Voxel Tree (Adds charm and scale to the isometric industrial campus)
+ * Helper to create a soft stylized animated tree (smooth cylinder trunk + puffy cloud foliage)
  */
-function createVoxelTree(
+function createStylizedTree(
   trunkMat: THREE.Material,
   leafMat1: THREE.Material,
   leafMat2: THREE.Material
 ): THREE.Group {
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 0.22), trunkMat);
-  trunk.position.y = 0.275;
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.14, 0.62, 12),
+    trunkMat
+  );
+  trunk.position.y = 0.31;
   trunk.castShadow = true;
   tree.add(trunk);
 
-  const crown1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.45, 0.75), leafMat1);
-  crown1.position.y = 0.72;
-  crown1.castShadow = true;
-  tree.add(crown1);
+  const puff1 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), leafMat1);
+  puff1.position.set(0, 0.85, 0);
+  puff1.castShadow = true;
+  tree.add(puff1);
 
-  const crown2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.55), leafMat2);
-  crown2.position.y = 1.1;
-  crown2.castShadow = true;
-  tree.add(crown2);
+  const puff2 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), leafMat2);
+  puff2.position.set(0.22, 0.96, 0.14);
+  puff2.castShadow = true;
+  tree.add(puff2);
 
-  const crown3 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.32), leafMat1);
-  crown3.position.y = 1.4;
-  crown3.castShadow = true;
-  tree.add(crown3);
+  const puff3 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 14), leafMat2);
+  puff3.position.set(-0.2, 0.92, -0.12);
+  puff3.castShadow = true;
+  tree.add(puff3);
+
+  const puffTop = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), leafMat1);
+  puffTop.position.set(0, 1.24, 0);
+  puffTop.castShadow = true;
+  tree.add(puffTop);
 
   return tree;
 }
@@ -354,7 +522,6 @@ export default function NextIndustrialGrowth3D({
   progress,
   activeScene,
   reducedMotion = false,
-  pixelMode = "hd-pixel",
 }: NextIndustrialGrowth3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [webglSupported, setWebglSupported] = useState<boolean>(true);
@@ -365,116 +532,43 @@ export default function NextIndustrialGrowth3D({
   const reducedMotionRef = useRef<boolean>(reducedMotion);
   reducedMotionRef.current = reducedMotion;
 
-  const pixelModeRef = useRef<PixelResolutionMode>(pixelMode);
-  pixelModeRef.current = pixelMode;
-
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
+    const isMobileViewport = window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: false, // Disabled for crisp pixel-art edges!
+        antialias: true, // Smooth HD anti-aliased edges for animated look
         alpha: true,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(1); // Controlled via offscreen pixel-art render target
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.75 : 2)
+      );
+      renderer.setSize(
+        Math.max(1, container.clientWidth),
+        Math.max(1, container.clientHeight)
+      );
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-art shadows!
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Soft studio shadows
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.1;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
     } catch {
       setWebglSupported(false);
       return;
     }
 
     container.innerHTML = "";
-    // Force crisp-edges CSS rendering on the WebGL canvas
-    renderer.domElement.style.imageRendering = "pixelated";
+    renderer.domElement.style.imageRendering = "auto";
+    renderer.domElement.style.touchAction = "pan-y";
+    renderer.domElement.style.display = "block";
     container.appendChild(renderer.domElement);
 
     // ========================================================================
-    // 1. POST-PROCESSING PIXEL-ART RENDER TARGET & SHADER PASS
-    // ========================================================================
-    const getPixelFactor = (mode: PixelResolutionMode, width: number) => {
-      const mobileAdjust = width < 640 ? 0.85 : 1;
-      if (mode === "retro") return 3.4 * mobileAdjust;
-      if (mode === "hd-pixel") return 2.25 * mobileAdjust;
-      return 1.15;
-    };
-
-    const initFactor = getPixelFactor(pixelModeRef.current, container.clientWidth);
-    const rtWidth = Math.max(
-      160,
-      Math.floor(container.clientWidth / initFactor)
-    );
-    const rtHeight = Math.max(
-      120,
-      Math.floor(container.clientHeight / initFactor)
-    );
-
-    const pixelRenderTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
-      minFilter: THREE.NearestFilter,
-      magFilter: THREE.NearestFilter,
-      format: THREE.RGBAFormat,
-      generateMipmaps: false,
-    });
-
-    // Full-screen quad scene for crisp Pixel-Art presentation + subtle color pop
-    const postScene = new THREE.Scene();
-    const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const postMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: pixelRenderTarget.texture },
-        uResolution: { value: new THREE.Vector2(rtWidth, rtHeight) },
-        uPixelGridStrength: { value: 0.045 },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D tDiffuse;
-        uniform vec2 uResolution;
-        uniform float uPixelGridStrength;
-        varying vec2 vUv;
-
-        void main() {
-          vec4 texel = texture2D(tDiffuse, vUv);
-
-          // Neighbor texel sampling for subtle pixel-art edge crispness
-          vec2 px = 1.0 / uResolution;
-          vec4 n = texture2D(tDiffuse, vUv + vec2(0.0, px.y));
-          vec4 e = texture2D(tDiffuse, vUv + vec2(px.x, 0.0));
-          float edge = length(texel.rgb - n.rgb) + length(texel.rgb - e.rgb);
-
-          // Quantize color levels slightly for authentic HD-2D pixel art feel
-          vec3 col = floor(texel.rgb * 36.0 + 0.5) / 36.0;
-          col = mix(col, col * 0.86, clamp(edge * 0.45, 0.0, 0.25));
-
-          // Ultra-subtle pixel grid bevel
-          vec2 cellUv = fract(vUv * uResolution);
-          float gridLine = step(0.92, max(cellUv.x, cellUv.y));
-          col -= gridLine * uPixelGridStrength * texel.a;
-
-          gl_FragColor = vec4(col, texel.a);
-        }
-      `,
-      transparent: true,
-    });
-    const postQuad = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      postMaterial
-    );
-    postScene.add(postQuad);
-
-    // ========================================================================
-    // 2. TRUE ORTHOGRAPHIC ISOMETRIC CAMERA & SCENE
+    // 1. TRUE ORTHOGRAPHIC ISOMETRIC CAMERA & STUDIO SCENE
     // ========================================================================
     const scene = new THREE.Scene();
 
@@ -491,33 +585,39 @@ export default function NextIndustrialGrowth3D({
     camera.position.set(14, 11.5, 14);
     camera.lookAt(0, 1.4, 0);
 
-    // Crisp Isometric Studio Lighting
+    // Soft Animated Studio Lighting (Warm key + Sky hemisphere + Cool rim)
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0xbae6fd, 1.45);
     hemiLight.position.set(0, 20, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    dirLight.position.set(10, 18, 8);
+    const dirLight = new THREE.DirectionalLight(0xfffcf5, 1.95);
+    dirLight.position.set(10, 18, 9);
     dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    const d = 10;
+    const shadowRes = isMobileViewport ? 1024 : 2048;
+    dirLight.shadow.mapSize.width = shadowRes;
+    dirLight.shadow.mapSize.height = shadowRes;
+    dirLight.shadow.radius = isMobileViewport ? 2.5 : 3.5;
+    const d = 10.5;
     dirLight.shadow.camera.left = -d;
     dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d;
     dirLight.shadow.camera.bottom = -d;
-    dirLight.shadow.bias = -0.001;
+    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.05);
     rimLight.position.set(-12, 10, -10);
     scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
+    fillLight.position.set(-8, 6, 12);
+    scene.add(fillLight);
 
     const cardPointLight = new THREE.PointLight(0x38bdf8, 0, 14);
     scene.add(cardPointLight);
 
     // ========================================================================
-    // 3. VOXEL PALETTE MATERIALS
+    // 2. SMOOTH STYLIZED ANIMATED MATERIALS
     // ========================================================================
     const materials: THREE.Material[] = [];
     const geometries: THREE.BufferGeometry[] = [];
@@ -531,111 +631,132 @@ export default function NextIndustrialGrowth3D({
     };
 
     const matWhite = mat(
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.36, metalness: 0.04 })
     );
     const matIce = mat(
-      new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.4 })
+      new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.42 })
     );
     const matSkyLight = mat(
-      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.28, metalness: 0.08 })
     );
     const matSky = mat(
       new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.25,
-        roughness: 0.25,
+        emissiveIntensity: 0.22,
+        roughness: 0.22,
+        metalness: 0.12,
+      })
+    );
+    const matGlass = mat(
+      new THREE.MeshStandardMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.28,
+        roughness: 0.12,
+        metalness: 0.35,
       })
     );
     const matRoyal = mat(
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.1 })
     );
     const matNavy = mat(
-      new THREE.MeshStandardMaterial({ color: 0x0f243c, roughness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0x0f243c, roughness: 0.34, metalness: 0.12 })
     );
     const matSlate = mat(
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 })
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.15 })
     );
     const matRoad = mat(
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.58 })
     );
     const matEmerald = mat(
       new THREE.MeshStandardMaterial({
         color: 0x10b981,
         emissive: 0x059669,
-        emissiveIntensity: 0.3,
-        roughness: 0.3,
+        emissiveIntensity: 0.24,
+        roughness: 0.28,
+        metalness: 0.1,
       })
     );
     const matGold = mat(
       new THREE.MeshStandardMaterial({
         color: 0xfbbf24,
         emissive: 0xd97706,
-        emissiveIntensity: 0.35,
-        roughness: 0.25,
+        emissiveIntensity: 0.28,
+        roughness: 0.22,
+        metalness: 0.45,
       })
     );
     const matLeaf1 = mat(
-      new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.52 })
     );
     const matLeaf2 = mat(
-      new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.52 })
     );
     const matTrunk = mat(
-      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.68 })
+    );
+    const matRim = mat(
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.4 })
+    );
+    const matHeadlight = mat(
+      new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0.8,
+        roughness: 0.2,
+      })
     );
 
     // ========================================================================
-    // 4. LAYERED VOXEL DIORAMA ISLAND BASE
+    // 3. LAYERED ROUNDED DIORAMA ISLAND BASE
     // ========================================================================
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
-    // Bottom Navy Bedrock Slab
+    // Bottom Navy Bedrock Slab (Rounded)
     const bedrock = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(12.4, 0.45, 10.4)),
+      geo(createRoundedBoxGeometry(12.4, 0.48, 10.4, 0.55, 5)),
       matNavy
     );
     bedrock.position.set(0, -0.68, 0);
     worldGroup.add(bedrock);
 
-    // Middle Glowing Sky-Blue Circuit Rim
+    // Middle Glowing Sky-Blue Circuit Rim (Rounded)
     const circuitSlab = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(12.1, 0.22, 10.1)),
+      geo(createRoundedBoxGeometry(12.1, 0.24, 10.1, 0.5, 5)),
       matSky
     );
     circuitSlab.position.set(0, -0.35, 0);
     worldGroup.add(circuitSlab);
 
-    // Top White & Ice Voxel Platform
+    // Top White & Ice Platform (Rounded)
     const topSlab = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(11.8, 0.26, 9.8)),
+      geo(createRoundedBoxGeometry(11.8, 0.28, 9.8, 0.45, 5)),
       matWhite
     );
     topSlab.position.set(0, -0.13, 0);
     topSlab.receiveShadow = true;
     worldGroup.add(topSlab);
 
-    // Voxel Logistics Road along the Front Edge (+ Dashed Pixel Lane Markings)
+    // Logistics Road along the Front Edge (+ Soft Rounded Lane Markings)
     const roadMesh = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(11.8, 0.04, 1.5)),
+      geo(createRoundedBoxGeometry(11.4, 0.05, 1.5, 0.22, 4)),
       matRoad
     );
     roadMesh.position.set(0, 0.02, 3.6);
     roadMesh.receiveShadow = true;
     worldGroup.add(roadMesh);
 
+    const dashGeo = geo(createRoundedBoxGeometry(0.55, 0.06, 0.12, 0.04, 3));
     for (let i = -5; i <= 5; i++) {
-      const dash = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.55, 0.06, 0.12)),
-        matWhite
-      );
+      const dash = new THREE.Mesh(dashGeo, matWhite);
       dash.position.set(i * 1.0, 0.03, 3.6);
       worldGroup.add(dash);
     }
 
-    // Voxel Checkerboard Floor Tiles on Factory Plaza
-    const tileGeo = geo(new THREE.BoxGeometry(0.95, 0.03, 0.95));
+    // Soft Rounded Floor Tiles on Factory Plaza
+    const tileGeo = geo(createRoundedBoxGeometry(0.92, 0.03, 0.92, 0.12, 3));
     for (let gx = -5; gx <= 5; gx++) {
       for (let gz = -4; gz <= 2; gz++) {
         if ((gx + gz) % 2 === 0) {
@@ -647,29 +768,31 @@ export default function NextIndustrialGrowth3D({
       }
     }
 
-    // 4 Voxel Trees framing the Isometric Plaza
+    // 4 Stylized Animated Trees framing the Isometric Plaza
+    const stylizedTrees: THREE.Group[] = [];
     const treeCoords: [number, number][] = [
-      [-5.1, 2.3],
-      [-5.1, -3.8],
-      [5.1, 2.3],
-      [5.1, -3.8],
+      [-5.05, 2.3],
+      [-5.05, -3.75],
+      [5.05, 2.3],
+      [5.05, -3.75],
     ];
     treeCoords.forEach(([tx, tz]) => {
-      const t = createVoxelTree(matTrunk, matLeaf1, matLeaf2);
+      const t = createStylizedTree(matTrunk, matLeaf1, matLeaf2);
       t.position.set(tx, 0, tz);
       worldGroup.add(t);
+      stylizedTrees.push(t);
     });
 
     // ========================================================================
-    // 5. SCENE 1 (0% – 25%): INITIAL SMALL MANUFACTURING WORKSHOP
+    // 4. SCENE 1 (0% – 25%): INITIAL SMALL MANUFACTURING WORKSHOP
     // ========================================================================
     const s1Group = new THREE.Group();
     s1Group.position.set(-2.3, 0, -0.8);
     worldGroup.add(s1Group);
 
-    // Stepped Voxel Back & Side Cutaway Walls
+    // Smooth Rounded Cutaway Walls
     const s1BackWall = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.6, 2.2, 0.3)),
+      geo(createRoundedBoxGeometry(3.6, 2.2, 0.3, 0.08, 4)),
       matWhite
     );
     s1BackWall.position.set(0, 1.1, -1.5);
@@ -678,7 +801,7 @@ export default function NextIndustrialGrowth3D({
     s1Group.add(s1BackWall);
 
     const s1SideWall = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.3, 2.2, 3.0)),
+      geo(createRoundedBoxGeometry(0.3, 2.2, 3.0, 0.08, 4)),
       matWhite
     );
     s1SideWall.position.set(-1.65, 1.1, -0.15);
@@ -686,34 +809,34 @@ export default function NextIndustrialGrowth3D({
     s1SideWall.receiveShadow = true;
     s1Group.add(s1SideWall);
 
-    // Voxel Saw-Tooth Roof Cornice Blocks (Navy & Sky Blue)
+    // Smooth Roof Cornice
     const s1RoofRim = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.7, 0.35, 0.42)),
+      geo(createRoundedBoxGeometry(3.75, 0.34, 0.44, 0.1, 4)),
       matNavy
     );
-    s1RoofRim.position.set(0, 2.25, -1.48);
+    s1RoofRim.position.set(0, 2.24, -1.48);
+    s1RoofRim.castShadow = true;
     s1Group.add(s1RoofRim);
 
     const s1SideRim = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.42, 0.35, 3.1)),
+      geo(createRoundedBoxGeometry(0.44, 0.34, 3.12, 0.1, 4)),
       matNavy
     );
-    s1SideRim.position.set(-1.65, 2.25, -0.15);
+    s1SideRim.position.set(-1.65, 2.24, -0.15);
+    s1SideRim.castShadow = true;
     s1Group.add(s1SideRim);
 
-    // Glowing Pixel Window Blocks on Initial Workshop Wall
+    // Smooth Glowing Glass Windows on Initial Workshop Wall
+    const winGeo = geo(createRoundedBoxGeometry(0.68, 0.68, 0.36, 0.1, 4));
     for (let w = 0; w < 3; w++) {
-      const win = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.65, 0.65, 0.36)),
-        matSky
-      );
+      const win = new THREE.Mesh(winGeo, matGlass);
       win.position.set(-0.95 + w * 0.95, 1.4, -1.5);
       s1Group.add(win);
     }
 
-    // Voxel CNC Machine #1 + Spinning Voxel Gear
+    // Stylized CNC Machine #1 + Smooth Rotating Gear
     const cncBody = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.95, 1.25, 0.95)),
+      geo(createRoundedBoxGeometry(0.96, 1.25, 0.96, 0.14, 4)),
       matSlate
     );
     cncBody.position.set(-0.9, 0.625, -0.45);
@@ -721,37 +844,51 @@ export default function NextIndustrialGrowth3D({
     s1Group.add(cncBody);
 
     const cncHeader = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(1.02, 0.25, 1.02)),
+      geo(createRoundedBoxGeometry(1.04, 0.26, 1.04, 0.1, 4)),
       matRoyal
     );
     cncHeader.position.set(-0.9, 1.32, -0.45);
+    cncHeader.castShadow = true;
     s1Group.add(cncHeader);
 
-    // Voxel Gear attached to CNC Machine (Rotates with scroll)
-    const voxelGear = new THREE.Group();
-    voxelGear.position.set(-0.9, 0.75, 0.08);
-    const gearBar1 = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.55, 0.16, 0.12)),
+    // Stylized Smooth Gear attached to CNC Machine
+    const animGear = new THREE.Group();
+    animGear.position.set(-0.9, 0.75, 0.08);
+    const gearCore = new THREE.Mesh(
+      geo(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 20)),
       matGold
     );
-    const gearBar2 = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.16, 0.55, 0.12)),
-      matGold
-    );
-    voxelGear.add(gearBar1, gearBar2);
-    s1Group.add(voxelGear);
+    gearCore.rotation.x = Math.PI / 2;
+    animGear.add(gearCore);
 
-    // Initial Short Voxel Conveyor Belt
+    const gearHub = new THREE.Mesh(
+      geo(new THREE.CylinderGeometry(0.09, 0.09, 0.15, 16)),
+      matNavy
+    );
+    gearHub.rotation.x = Math.PI / 2;
+    animGear.add(gearHub);
+
+    const toothGeo = geo(createRoundedBoxGeometry(0.11, 0.14, 0.11, 0.03, 2));
+    for (let t = 0; t < 6; t++) {
+      const a = (t / 6) * Math.PI * 2;
+      const tooth = new THREE.Mesh(toothGeo, matGold);
+      tooth.position.set(Math.cos(a) * 0.27, Math.sin(a) * 0.27, 0);
+      tooth.rotation.z = a;
+      animGear.add(tooth);
+    }
+    s1Group.add(animGear);
+
+    // Initial Smooth Conveyor Belt
     const s1Belt = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(2.1, 0.4, 0.65)),
+      geo(createRoundedBoxGeometry(2.1, 0.4, 0.68, 0.12, 4)),
       matNavy
     );
     s1Belt.position.set(0.55, 0.2, -0.45);
     s1Belt.castShadow = true;
     s1Group.add(s1Belt);
 
-    // Voxel Product Cubes on Initial Belt
-    const prodBoxGeo = geo(new THREE.BoxGeometry(0.38, 0.38, 0.38));
+    // Rounded Product Packages on Initial Belt
+    const prodBoxGeo = geo(createRoundedBoxGeometry(0.38, 0.38, 0.38, 0.08, 4));
     const s1Boxes: THREE.Mesh[] = [];
     for (let i = 0; i < 2; i++) {
       const b = new THREE.Mesh(prodBoxGeo, matSkyLight);
@@ -761,8 +898,8 @@ export default function NextIndustrialGrowth3D({
       s1Boxes.push(b);
     }
 
-    // THE VOXEL ENTREPRENEUR PROTAGONIST (Consistent across all 4 scenes!)
-    const entrepreneur = buildVoxelCharacter({
+    // THE STYLIZED ANIMATED ENTREPRENEUR PROTAGONIST (Consistent across all 4 scenes!)
+    const entrepreneur = buildAnimatedCharacter({
       suitColor: 0x0f243c,
       shirtColor: 0xffffff,
       tieColor: 0x38bdf8,
@@ -773,24 +910,26 @@ export default function NextIndustrialGrowth3D({
     worldGroup.add(entrepreneur.root);
 
     // ========================================================================
-    // 6. SCENE 2 (25% – 50%): 3D PIXEL-ART NEXT CARD & VOXEL COINS CASCADE
+    // 5. SCENE 2 (25% – 50%): HD 3D NEXT CARD & SMOOTH ORBITING COINS
     // ========================================================================
     const s2CardGroup = new THREE.Group();
     worldGroup.add(s2CardGroup);
 
-    const cardTexture = createPixelArtCardTexture();
+    const cardTexture = createAnimatedCardTexture();
     const cardTopMat = mat(
       new THREE.MeshStandardMaterial({
         map: cardTexture,
-        roughness: 0.25,
-        metalness: 0.2,
+        roughness: 0.22,
+        metalness: 0.18,
       })
     );
     const cardEdgeMat = mat(
       new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.3,
+        roughness: 0.2,
+        metalness: 0.35,
       })
     );
 
@@ -803,15 +942,16 @@ export default function NextIndustrialGrowth3D({
       cardEdgeMat,
     ];
     const nextCardMesh = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.5, 0.16, 2.2)),
+      geo(new THREE.BoxGeometry(3.5, 0.14, 2.2)),
       cardMaterials
     );
     nextCardMesh.castShadow = true;
     s2CardGroup.add(nextCardMesh);
 
-    // Orbiting Voxel Coins / Liquidity Blocks around the NEXT Card
-    const voxelCoins: THREE.Mesh[] = [];
-    const coinGeo = geo(new THREE.BoxGeometry(0.32, 0.32, 0.12));
+    // Smooth Metallic Coins orbiting the NEXT Card
+    const animCoins: THREE.Mesh[] = [];
+    const coinGeo = geo(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 22));
+    coinGeo.rotateX(Math.PI / 2);
     for (let c = 0; c < 8; c++) {
       const coin = new THREE.Mesh(
         coinGeo,
@@ -819,24 +959,23 @@ export default function NextIndustrialGrowth3D({
       );
       coin.castShadow = true;
       s2CardGroup.add(coin);
-      voxelCoins.push(coin);
+      animCoins.push(coin);
     }
 
-    // Stepped Voxel Energy Square on the Floor beneath the Card
-    const energySquare = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.8, 0.05, 2.6)),
+    // Soft Glowing Energy Pad on the Floor beneath the Card
+    const energyPad = new THREE.Mesh(
+      geo(createRoundedBoxGeometry(3.8, 0.05, 2.6, 0.45, 5)),
       matSky
     );
-    energySquare.position.set(-0.5, 0.03, -0.5);
-    worldGroup.add(energySquare);
+    energyPad.position.set(-0.5, 0.03, -0.5);
+    worldGroup.add(energyPad);
 
     // ========================================================================
-    // 7. SCENE 3 (50% – 75%): VOXEL BLOCK-BY-BLOCK FACTORY EXPANSION
+    // 6. SCENE 3 (50% – 75%): SMOOTH STYLIZED FACTORY EXPANSION
     // ========================================================================
     const s3Group = new THREE.Group();
     worldGroup.add(s3Group);
 
-    // We store individual expandable voxel modules so each drops in with staggered scroll timing!
     const s3Modules: {
       obj: THREE.Object3D;
       targetY: number;
@@ -846,7 +985,7 @@ export default function NextIndustrialGrowth3D({
 
     // Module A: Middle Production Hall Back Wall & Skylight Roof
     const hall2Wall = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(4.6, 2.6, 0.3)),
+      geo(createRoundedBoxGeometry(4.6, 2.6, 0.3, 0.08, 4)),
       matWhite
     );
     hall2Wall.position.set(1.8, 1.3, -2.3);
@@ -856,10 +995,11 @@ export default function NextIndustrialGrowth3D({
     s3Modules.push({ obj: hall2Wall, targetY: 1.3, startP: 0.44, endP: 0.56 });
 
     const hall2Cornice = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(4.7, 0.38, 0.42)),
+      geo(createRoundedBoxGeometry(4.75, 0.36, 0.44, 0.1, 4)),
       matRoyal
     );
     hall2Cornice.position.set(1.8, 2.65, -2.28);
+    hall2Cornice.castShadow = true;
     s3Group.add(hall2Cornice);
     s3Modules.push({
       obj: hall2Cornice,
@@ -868,9 +1008,9 @@ export default function NextIndustrialGrowth3D({
       endP: 0.58,
     });
 
-    // Module B: Extended Long Voxel Conveyor Line
+    // Module B: Extended Long Smooth Conveyor Line
     const longBelt = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(4.8, 0.4, 0.7)),
+      geo(createRoundedBoxGeometry(4.8, 0.4, 0.72, 0.12, 4)),
       matNavy
     );
     longBelt.position.set(1.6, 0.2, -0.45);
@@ -878,38 +1018,59 @@ export default function NextIndustrialGrowth3D({
     s3Group.add(longBelt);
     s3Modules.push({ obj: longBelt, targetY: 0.2, startP: 0.48, endP: 0.58 });
 
-    // Module C: 3 Articulated Voxel Robotic Assembly Arms
+    // Module C: 3 Smooth Articulated Robotic Assembly Arms
     const robotArms: THREE.Group[] = [];
     for (let r = 0; r < 3; r++) {
       const rGroup = new THREE.Group();
-      rGroup.position.set(0.1 + r * 1.45, 0, -1.35);
+      rGroup.position.set(0.45 + r * 1.4, 0, -1.45);
 
-      const baseBlock = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.55, 0.55, 0.55)),
+      const baseCyl = new THREE.Mesh(
+        geo(new THREE.CylinderGeometry(0.28, 0.34, 0.52, 18)),
         matSlate
       );
-      baseBlock.position.y = 0.275;
-      baseBlock.castShadow = true;
-      rGroup.add(baseBlock);
+      baseCyl.position.y = 0.26;
+      baseCyl.castShadow = true;
+      rGroup.add(baseCyl);
 
       const pivot = new THREE.Group();
-      pivot.position.y = 0.55;
+      pivot.position.y = 0.52;
+
+      const jointSphere = new THREE.Mesh(
+        geo(new THREE.SphereGeometry(0.2, 14, 14)),
+        matRoyal
+      );
+      pivot.add(jointSphere);
 
       const mast = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.24, 0.95, 0.24)),
+        geo(new THREE.CapsuleGeometry(0.12, 0.75, 8, 14)),
         matSky
       );
-      mast.position.y = 0.45;
+      mast.position.y = 0.46;
       mast.castShadow = true;
       pivot.add(mast);
 
+      const elbow = new THREE.Mesh(
+        geo(new THREE.SphereGeometry(0.16, 14, 14)),
+        matNavy
+      );
+      elbow.position.y = 0.88;
+      pivot.add(elbow);
+
       const boom = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.22, 0.22, 0.75)),
+        geo(new THREE.CapsuleGeometry(0.1, 0.62, 8, 14)),
         matGold
       );
-      boom.position.set(0, 0.85, 0.3);
+      boom.rotation.x = Math.PI / 2;
+      boom.position.set(0, 0.88, 0.34);
       boom.castShadow = true;
       pivot.add(boom);
+
+      const gripperTip = new THREE.Mesh(
+        geo(new THREE.SphereGeometry(0.12, 12, 12)),
+        matEmerald
+      );
+      gripperTip.position.set(0, 0.84, 0.72);
+      pivot.add(gripperTip);
 
       rGroup.add(pivot);
       s3Group.add(rGroup);
@@ -922,7 +1083,7 @@ export default function NextIndustrialGrowth3D({
       });
     }
 
-    // Module D: Moving Packages on Extended Belt
+    // Module D: Moving Rounded Packages on Extended Belt
     const s3Boxes: THREE.Mesh[] = [];
     for (let i = 0; i < 4; i++) {
       const box = new THREE.Mesh(
@@ -935,21 +1096,20 @@ export default function NextIndustrialGrowth3D({
       s3Boxes.push(box);
     }
 
-    // Module E: High-Bay Voxel Warehouse Racks (Right Wing)
+    // Module E: High-Bay Stylized Warehouse Racks (Right Wing)
     const warehouseGroup = new THREE.Group();
     warehouseGroup.position.set(3.8, 0, 1.0);
+    const shelfGeo = geo(createRoundedBoxGeometry(1.9, 0.1, 0.96, 0.05, 3));
+    const crateGeo = geo(createRoundedBoxGeometry(0.6, 0.46, 0.6, 0.09, 4));
     for (let lvl = 0; lvl < 3; lvl++) {
-      const rackShelf = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(1.9, 0.1, 0.95)),
-        matSlate
-      );
+      const rackShelf = new THREE.Mesh(shelfGeo, matSlate);
       rackShelf.position.y = 0.45 + lvl * 0.68;
       rackShelf.castShadow = true;
       warehouseGroup.add(rackShelf);
 
       for (let c = 0; c < 2; c++) {
         const crate = new THREE.Mesh(
-          geo(new THREE.BoxGeometry(0.6, 0.46, 0.6)),
+          crateGeo,
           lvl === 2 ? matEmerald : lvl === 1 ? matSkyLight : matGold
         );
         crate.position.set(-0.45 + c * 0.9, 0.73 + lvl * 0.68, 0);
@@ -965,14 +1125,15 @@ export default function NextIndustrialGrowth3D({
       endP: 0.68,
     });
 
-    // Module F: 3 Voxel Operators in Sky-Blue Hardhats
+    // Module F: 3 Stylized Animated Operators in Sky-Blue Hardhats
+    const operators: ReturnType<typeof buildAnimatedCharacter>[] = [];
     const opPositions: [number, number, number][] = [
       [0.4, 0.45, Math.PI],
       [1.85, 0.45, Math.PI * 0.9],
       [2.6, 1.5, -Math.PI * 0.35],
     ];
     opPositions.forEach(([ox, oz, rot], idx) => {
-      const op = buildVoxelCharacter({
+      const op = buildAnimatedCharacter({
         suitColor: 0x1e293b,
         shirtColor: 0x38bdf8,
         hardhatColor: 0x38bdf8,
@@ -980,6 +1141,7 @@ export default function NextIndustrialGrowth3D({
       op.root.position.set(ox, 0.02, oz);
       op.root.rotation.y = rot;
       s3Group.add(op.root);
+      operators.push(op);
       s3Modules.push({
         obj: op.root,
         targetY: 0.02,
@@ -989,7 +1151,7 @@ export default function NextIndustrialGrowth3D({
     });
 
     // ========================================================================
-    // 8. SCENE 4 (75% – 100%): CONSOLIDATED VOXEL SMART INDUSTRY & TOWER
+    // 7. SCENE 4 (75% – 100%): CONSOLIDATED SMART INDUSTRY & TOWER
     // ========================================================================
     const s4Group = new THREE.Group();
     worldGroup.add(s4Group);
@@ -1001,12 +1163,12 @@ export default function NextIndustrialGrowth3D({
       endP: number;
     }[] = [];
 
-    // Consolidated Voxel Corporate Skyscraper Tower (Rear-Left)
+    // Consolidated Modern Corporate Tower (Rear-Left, cleanly behind Workshop Wall)
     const towerGroup = new THREE.Group();
-    towerGroup.position.set(-2.5, 0, -2.9);
+    towerGroup.position.set(-2.6, 0, -3.55);
 
     const towerBody = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.0, 4.8, 2.2)),
+      geo(createRoundedBoxGeometry(3.0, 4.8, 1.75, 0.24, 5)),
       matNavy
     );
     towerBody.position.y = 2.4;
@@ -1014,34 +1176,36 @@ export default function NextIndustrialGrowth3D({
     towerBody.receiveShadow = true;
     towerGroup.add(towerBody);
 
-    // Pixel Grid Windows on Corporate Tower
+    // Smooth Glowing Glass Windows on Corporate Tower
+    const towerWinGeo = geo(createRoundedBoxGeometry(0.62, 0.5, 0.12, 0.08, 3));
     for (let row = 0; row < 5; row++) {
       for (let col = 0; col < 3; col++) {
         const winBlock = new THREE.Mesh(
-          geo(new THREE.BoxGeometry(0.62, 0.52, 0.12)),
-          (row + col) % 2 === 0 ? matSky : matSkyLight
+          towerWinGeo,
+          (row + col) % 2 === 0 ? matGlass : matSkyLight
         );
-        winBlock.position.set(-0.8 + col * 0.8, 0.85 + row * 0.82, 1.12);
+        winBlock.position.set(-0.8 + col * 0.8, 0.85 + row * 0.82, 0.88);
         towerGroup.add(winBlock);
       }
     }
 
-    // Rooftop Crown & Solar Array on Tower
+    // Rooftop Crown on Tower
     const towerCrown = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(3.15, 0.35, 2.35)),
+      geo(createRoundedBoxGeometry(3.15, 0.34, 1.9, 0.24, 5)),
       matSky
     );
     towerCrown.position.y = 4.95;
+    towerCrown.castShadow = true;
     towerGroup.add(towerCrown);
 
     s4Group.add(towerGroup);
     s4Modules.push({ obj: towerGroup, targetY: 0, startP: 0.72, endP: 0.86 });
 
-    // Executive Command Sky-Balcony (Where Entrepreneur directs the industry in Scene 4)
+    // Executive Command Sky-Balcony (Rounded)
     const commandPlatform = new THREE.Group();
     commandPlatform.position.set(-1.3, 0, 1.55);
     const podBase = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(2.1, 0.55, 1.35)),
+      geo(createRoundedBoxGeometry(2.15, 0.55, 1.4, 0.28, 5)),
       matWhite
     );
     podBase.position.y = 0.275;
@@ -1049,7 +1213,7 @@ export default function NextIndustrialGrowth3D({
     commandPlatform.add(podBase);
 
     const podRim = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(2.18, 0.12, 1.42)),
+      geo(createRoundedBoxGeometry(2.22, 0.12, 1.46, 0.28, 5)),
       matSky
     );
     podRim.position.y = 0.58;
@@ -1063,56 +1227,72 @@ export default function NextIndustrialGrowth3D({
       endP: 0.86,
     });
 
-    // Voxel Logistics Delivery Truck on the Front Road
-    const voxelTruck = new THREE.Group();
-    voxelTruck.position.set(1.5, 0.04, 3.55);
+    // Stylized Animated Logistics Delivery Truck on the Front Road
+    const animTruck = new THREE.Group();
+    animTruck.position.set(1.5, 0.04, 3.55);
 
     const trailerBox = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(2.2, 1.05, 0.92)),
+      geo(createRoundedBoxGeometry(2.25, 1.06, 0.94, 0.16, 4)),
       matWhite
     );
-    trailerBox.position.set(0, 0.65, 0);
+    trailerBox.position.set(0, 0.68, 0);
     trailerBox.castShadow = true;
-    voxelTruck.add(trailerBox);
+    animTruck.add(trailerBox);
 
     const trailerBand = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(2.24, 0.22, 0.95)),
+      geo(createRoundedBoxGeometry(2.29, 0.22, 0.97, 0.08, 3)),
       matSky
     );
-    trailerBand.position.set(0, 0.72, 0);
-    voxelTruck.add(trailerBand);
+    trailerBand.position.set(0, 0.74, 0);
+    animTruck.add(trailerBand);
 
     const truckCab = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.85, 0.85, 0.88)),
+      geo(createRoundedBoxGeometry(0.88, 0.86, 0.9, 0.16, 4)),
       matNavy
     );
-    truckCab.position.set(-1.58, 0.55, 0);
+    truckCab.position.set(-1.58, 0.58, 0);
     truckCab.castShadow = true;
-    voxelTruck.add(truckCab);
+    animTruck.add(truckCab);
 
     const truckWindshield = new THREE.Mesh(
-      geo(new THREE.BoxGeometry(0.12, 0.38, 0.76)),
-      matSkyLight
+      geo(createRoundedBoxGeometry(0.12, 0.36, 0.74, 0.06, 3)),
+      matGlass
     );
-    truckWindshield.position.set(-1.98, 0.68, 0);
-    voxelTruck.add(truckWindshield);
+    truckWindshield.position.set(-2.0, 0.7, 0);
+    animTruck.add(truckWindshield);
 
-    // 6 Voxel Wheels
-    const wheelGeo = geo(new THREE.BoxGeometry(0.32, 0.32, 0.98));
-    [-1.55, -0.55, 0.65].forEach((wx) => {
-      const wheel = new THREE.Mesh(wheelGeo, matRoad);
-      wheel.position.set(wx, 0.16, 0);
-      voxelTruck.add(wheel);
+    // Warm Glowing Headlights
+    const lightGeo = geo(new THREE.SphereGeometry(0.08, 10, 10));
+    [-0.28, 0.28].forEach((lz) => {
+      const hl = new THREE.Mesh(lightGeo, matHeadlight);
+      hl.position.set(-2.02, 0.36, lz);
+      animTruck.add(hl);
     });
 
-    s4Group.add(voxelTruck);
+    // 6 Smooth Cylindrical Wheels with Rims
+    const wheelGeo = geo(new THREE.CylinderGeometry(0.2, 0.2, 0.98, 20));
+    wheelGeo.rotateX(Math.PI / 2);
+    const hubGeo = geo(new THREE.CylinderGeometry(0.09, 0.09, 1.01, 14));
+    hubGeo.rotateX(Math.PI / 2);
+    [-1.55, -0.55, 0.65].forEach((wx) => {
+      const wheel = new THREE.Mesh(wheelGeo, matRoad);
+      wheel.position.set(wx, 0.2, 0);
+      wheel.castShadow = true;
+      animTruck.add(wheel);
 
-    // 4 Ascending Voxel Financial Growth Bars (Rear-Right)
+      const hub = new THREE.Mesh(hubGeo, matRim);
+      hub.position.set(wx, 0.2, 0);
+      animTruck.add(hub);
+    });
+
+    s4Group.add(animTruck);
+
+    // 4 Ascending Smooth Financial Growth Bars (Rear-Right)
     const growthBars: THREE.Mesh[] = [];
     for (let b = 0; b < 4; b++) {
       const bh = 1.1 + b * 0.85;
       const bar = new THREE.Mesh(
-        geo(new THREE.BoxGeometry(0.55, bh, 0.55)),
+        geo(createRoundedBoxGeometry(0.55, bh, 0.55, 0.12, 4)),
         b === 3 ? matEmerald : b === 2 ? matSky : matRoyal
       );
       bar.position.set(3.1 + b * 0.72, bh / 2, -2.5);
@@ -1122,7 +1302,7 @@ export default function NextIndustrialGrowth3D({
     }
 
     // ========================================================================
-    // 9. RESIZE & VISIBILITY HANDLERS
+    // 8. RESIZE & VISIBILITY HANDLERS
     // ========================================================================
     let isVisible = true;
     const io = new IntersectionObserver(
@@ -1137,47 +1317,46 @@ export default function NextIndustrialGrowth3D({
 
     const updateSizes = () => {
       if (!container) return;
-      const w = container.clientWidth;
+      const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
       const asp = w / h;
 
-      // Adjust Orthographic Camera frustum for mobile vs desktop
-      const fSize = w < 640 ? 13.5 : w < 1024 ? 12.2 : 11.2;
+      // Ensure the full isometric island fits horizontally and vertically on any mobile/desktop viewport
+      const baseFrustum = w < 640 ? 11.4 : w < 1024 ? 11.6 : 11.2;
+      const minHorizontalSpan = w < 640 ? 15.2 : 14.4;
+      const fSize = Math.max(baseFrustum, minHorizontalSpan / Math.max(0.65, asp));
+
       camera.left = (-fSize * asp) / 2;
       camera.right = (fSize * asp) / 2;
       camera.top = fSize / 2;
       camera.bottom = -fSize / 2;
       camera.updateProjectionMatrix();
 
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, w < 768 ? 1.75 : 2)
+      );
       renderer.setSize(w, h);
-
-      const pFactor = getPixelFactor(pixelModeRef.current, w);
-      const rtw = Math.max(160, Math.floor(w / pFactor));
-      const rth = Math.max(120, Math.floor(h / pFactor));
-      pixelRenderTarget.setSize(rtw, rth);
-      postMaterial.uniforms.uResolution.value.set(rtw, rth);
-      postMaterial.uniforms.uPixelGridStrength.value =
-        pixelModeRef.current === "voxel-crisp" ? 0.015 : 0.05;
     };
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => updateSizes())
+        : null;
+    if (ro) ro.observe(container);
+
     window.addEventListener("resize", updateSizes);
+    window.addEventListener("orientationchange", updateSizes);
     updateSizes();
 
     // ========================================================================
-    // 10. DETERMINISTIC SCROLL-CONTROLLED RENDER LOOP
+    // 9. FLUID ANIMATED SCROLL-CONTROLLED RENDER LOOP
     // ========================================================================
     let rafId: number;
-    let lastMode = pixelModeRef.current;
     const clock = new THREE.Clock();
 
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
       if (!isVisible) return;
-
-      if (lastMode !== pixelModeRef.current) {
-        lastMode = pixelModeRef.current;
-        updateSizes();
-      }
 
       const elapsed = clock.getElapsedTime();
       const p = clamp(progressRef.current, 0, 1);
@@ -1202,52 +1381,61 @@ export default function NextIndustrialGrowth3D({
       camera.lookAt(panX, panY, 0);
       camera.updateProjectionMatrix();
 
-      // 2. Scene 1 Voxel Gear & Conveyor Cubes (100% Scroll-Synced)
-      voxelGear.rotation.z = -p * Math.PI * 16;
+      // Gentle organic breeze on stylized trees
+      if (!isReduced) {
+        stylizedTrees.forEach((tree, idx) => {
+          tree.rotation.z = Math.sin(elapsed * 1.4 + idx * 1.3) * 0.035;
+          tree.rotation.x = Math.cos(elapsed * 1.1 + idx) * 0.02;
+        });
+      }
+
+      // 2. Scene 1 Smooth Gear & Conveyor Packages
+      animGear.rotation.z = -p * Math.PI * 16 - (isReduced ? 0 : elapsed * 0.6);
       s1Boxes.forEach((box, idx) => {
         const travel = ((p * 5 + idx * 0.5) % 1) * 1.5;
         box.position.x = -0.2 + travel;
       });
 
-      // 3. Scene 2: 3D Pixel-Art NEXT Card & Orbiting Voxel Coins
+      // 3. Scene 2: HD 3D NEXT Card & Smooth Orbiting Coins
       s2CardGroup.visible = s2Enter > 0.01;
-      const stepBob = isReduced
-        ? 0
-        : Math.round(Math.sin(elapsed * 3) * 3) * 0.04; // Quantized pixel bobbing!
-      const cardX = lerp(-0.5, -2.5, s4Progress);
-      const cardY = lerp(6.8, 3.3, easeOutBack(s2Enter)) + s4Progress * 2.55 + stepBob;
-      const cardZ = lerp(-0.4, -2.9, s4Progress);
+      const smoothBob = isReduced ? 0 : Math.sin(elapsed * 2.4) * 0.14;
+      const cardX = lerp(-0.5, -2.6, s4Progress);
+      const cardY =
+        lerp(6.8, 3.3, easeOutBack(s2Enter)) + s4Progress * 2.85 + smoothBob;
+      const cardZ = lerp(-0.4, -3.55, s4Progress);
       nextCardMesh.position.set(cardX, cardY, cardZ);
       nextCardMesh.rotation.set(
         lerp(0.45, 0.25, s2Enter),
-        lerp(-0.35, 0.15, p),
+        lerp(-0.35, 0.15, p) + (isReduced ? 0 : Math.sin(elapsed * 1.2) * 0.06),
         lerp(-0.15, -0.05, s2Enter)
       );
       const cScale = lerp(0.01, 1, s2Enter) * lerp(1, 0.76, s4Progress);
       nextCardMesh.scale.setScalar(Math.max(0.001, cScale));
 
-      // Orbiting Voxel Coins around the NEXT Card
       const coinVis = clamp(s2Enter * (1 - s2Exit * 0.8), 0, 1);
-      voxelCoins.forEach((coin, i) => {
-        const angle = (i / voxelCoins.length) * Math.PI * 2 + p * Math.PI * 10;
+      animCoins.forEach((coin, i) => {
+        const angle =
+          (i / animCoins.length) * Math.PI * 2 +
+          p * Math.PI * 10 +
+          (isReduced ? 0 : elapsed * 0.65);
         const radius = 2.15;
         coin.position.set(
           cardX + Math.cos(angle) * radius,
           cardY + Math.sin(angle * 2) * 0.35,
           cardZ + Math.sin(angle) * radius * 0.75
         );
-        coin.rotation.y = angle;
+        coin.rotation.y = angle * 1.5;
         coin.scale.setScalar(Math.max(0.001, coinVis));
       });
 
-      energySquare.visible = s2Enter > 0.02 && s2Exit < 0.98;
-      energySquare.scale.setScalar(
+      energyPad.visible = s2Enter > 0.02 && s2Exit < 0.98;
+      energyPad.scale.setScalar(
         Math.max(0.001, s2Enter * (1 - s2Exit * 0.9))
       );
       cardPointLight.position.set(cardX, cardY - 0.6, cardZ);
-      cardPointLight.intensity = s2Enter * (1 - s2Exit * 0.5) * 5.0;
+      cardPointLight.intensity = s2Enter * (1 - s2Exit * 0.5) * 4.5;
 
-      // 4. Scene 3: Voxel Modules Dropping & Snapping into Place
+      // 4. Scene 3: Smooth Modules Popping & Settling into Place
       s3Group.visible = p > 0.42;
       s3Modules.forEach((m) => {
         const localT = smoothstep(m.startP, m.endP, p);
@@ -1264,10 +1452,19 @@ export default function NextIndustrialGrowth3D({
       });
 
       robotArms.forEach((arm, idx) => {
-        // Stepped quantized robotic rotation for pixel-art feel
-        const rawAngle = Math.sin(p * Math.PI * 10 + idx * 1.5) * 0.7;
-        arm.rotation.y = Math.round(rawAngle * 8) / 8;
+        // Fluid robotic motion
+        arm.rotation.y =
+          Math.sin(p * Math.PI * 10 + idx * 1.5 + (isReduced ? 0 : elapsed * 1.1)) *
+          0.72;
       });
+
+      // Subtle animated breathing/nodding on operators
+      if (!isReduced) {
+        operators.forEach((op, idx) => {
+          op.headGroup.rotation.y = Math.sin(elapsed * 1.6 + idx * 2) * 0.16;
+          op.rightArm.rotation.x = Math.sin(elapsed * 2.2 + idx) * 0.15 - 0.15;
+        });
+      }
 
       // 5. Scene 4: Consolidated Tower, Command Pod, Truck & Growth Bars
       s4Group.visible = p > 0.68;
@@ -1279,11 +1476,12 @@ export default function NextIndustrialGrowth3D({
         m.obj.position.y = m.targetY + (1 - eased) * 3.2;
       });
 
-      // Logistics Truck drives along the front pixel highway
-      voxelTruck.visible = s4Progress > 0.02;
-      voxelTruck.position.x = lerp(6.8, 1.5, easeOutBack(s4Progress));
+      // Logistics Truck drives smoothly along the front highway
+      animTruck.visible = s4Progress > 0.02;
+      animTruck.position.x = lerp(6.8, 1.5, easeOutBack(s4Progress));
+      animTruck.position.y = 0.04 + (isReduced ? 0 : Math.abs(Math.sin(elapsed * 6)) * 0.015);
 
-      // Monument Voxel Growth Bars rise in stepped blocks
+      // Growth Bars rise smoothly
       growthBars.forEach((bar, idx) => {
         const bT = smoothstep(0.73 + idx * 0.04, 0.93 + idx * 0.02, p);
         bar.visible = bT > 0.01;
@@ -1291,8 +1489,9 @@ export default function NextIndustrialGrowth3D({
         bar.position.y = ((1.1 + idx * 0.85) * bT) / 2;
       });
 
-      // 6. Entrepreneur Protagonist Journey across all 4 scenes
-      const entY = lerp(0.02, 0.64, smoothstep(0.76, 0.88, p));
+      // 6. Entrepreneur Protagonist Journey across all 4 scenes (with lively animation!)
+      const idleBounce = isReduced ? 0 : Math.abs(Math.sin(elapsed * 2.6)) * 0.035;
+      const entY = lerp(0.02, 0.64, smoothstep(0.76, 0.88, p)) + idleBounce;
       const entX = lerp(lerp(-1.3, 0.0, s3Progress), -1.3, s4Progress);
       const entZ = lerp(1.35, 1.55, s4Progress);
       entrepreneur.root.position.set(entX, entY, entZ);
@@ -1303,17 +1502,15 @@ export default function NextIndustrialGrowth3D({
       );
 
       const armWave = clamp(s2Enter * (1 - s3Progress) + s4Progress, 0, 1);
-      entrepreneur.rightArm.rotation.x = lerp(0, -1.1, armWave);
-      entrepreneur.rightArm.rotation.z = lerp(0, -0.25, armWave);
+      const waveOsc = isReduced ? 0 : Math.sin(elapsed * 5.0) * 0.16 * armWave;
+      entrepreneur.rightArm.rotation.x = lerp(0, -1.25, armWave);
+      entrepreneur.rightArm.rotation.z = lerp(0, -0.3, armWave) + waveOsc;
+      entrepreneur.leftArm.rotation.x = isReduced ? 0 : Math.sin(elapsed * 2.0) * 0.08;
+      entrepreneur.headGroup.rotation.y = isReduced ? 0 : Math.sin(elapsed * 1.4) * 0.12;
+      entrepreneur.headGroup.rotation.z = isReduced ? 0 : Math.sin(elapsed * 2.2) * 0.04;
 
-      // Render Pass 1: 3D Voxel World -> Low-Res Nearest-Neighbor Pixel Target
-      renderer.setRenderTarget(pixelRenderTarget);
-      renderer.clear();
+      // Direct Full-Resolution HD Render Pass (No Pixelation!)
       renderer.render(scene, camera);
-
-      // Render Pass 2: Pixel-Art Post Shader -> Screen Canvas
-      renderer.setRenderTarget(null);
-      renderer.render(postScene, postCamera);
     };
 
     rafId = window.requestAnimationFrame(animate);
@@ -1321,12 +1518,11 @@ export default function NextIndustrialGrowth3D({
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", updateSizes);
+      window.removeEventListener("orientationchange", updateSizes);
+      if (ro) ro.disconnect();
       io.disconnect();
 
       cardTexture.dispose();
-      pixelRenderTarget.dispose();
-      postMaterial.dispose();
-      postQuad.geometry.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       renderer.dispose();
@@ -1343,7 +1539,7 @@ export default function NextIndustrialGrowth3D({
           NE➔XT
         </div>
         <h4 className="text-lg font-extrabold text-[#0F243C]">
-          Etapa {activeScene + 1} de 4 • Evolución Voxel NEXT
+          Etapa {activeScene + 1} de 4 • Evolución Industrial NEXT
         </h4>
         <p className="text-sm text-slate-600 max-w-md mt-2">
           Progreso de transformación empresarial: {Math.round(progress * 100)}%
@@ -1355,9 +1551,8 @@ export default function NextIndustrialGrowth3D({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full relative"
-      style={{ imageRendering: "pixelated" }}
-      aria-label="Animación interactiva 3D estilo Pixel Art Voxel del crecimiento industrial con NEXT"
+      className="w-full h-full relative touch-pan-y"
+      aria-label="Animación interactiva 3D estilizada del crecimiento industrial con NEXT"
     />
   );
 }
