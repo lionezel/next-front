@@ -3,291 +3,127 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  ShieldCheck,
-  Phone,
-  Mail,
-  MapPin,
-  ExternalLink,
-  Lock,
-  FileText,
-  Calendar,
-} from "lucide-react";
+import { Mail, Phone, MapPin, ExternalLink } from "lucide-react";
 import { ECOSYSTEM_INFO } from "@/src/config/verticals";
-import { VerticalKey } from "@/src/types/common";
 
 export default function Footer() {
-  const openModal = (vertical: VerticalKey) => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("open-vertical-modal", { detail: { vertical } })
-      );
-    }
-  };
+  const navLinks = [
+    { label: "Nosotros", href: "/#about" },
+    { label: "Soluciones", href: "/#solutions" },
+    { label: "Enfoque", href: "/#approach" },
+    { label: "Agenda", href: "/citas" },
+    { label: "Contacto", href: "/contacto" },
+  ];
 
   return (
-    <footer className="w-full bg-slate-50 border-t border-slate-200 text-slate-600 text-sm">
-      {/* Top Banner / Institutional Trust */}
-      <div className="border-b border-slate-200 py-6 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Seguridad & Encriptación Institucional
-              </p>
-              <p className="text-xs text-slate-500">
-                Tus datos financieros y transacciones se protegen bajo protocolos TLS 1.3 y reglas de seguridad en la nube.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-6 text-xs text-slate-600 font-medium">
-            <span className="flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-500" />
-              <span>Protección de Datos (Habeas Data)</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-slate-500" />
-              <span>Cumplimiento Normativo Vigente</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
-          {/* Corporate Info */}
-          <div className="lg:col-span-1 space-y-4">
-            <div className="flex items-center gap-2">
+    <footer className="w-full bg-white border-t border-[#E5EAF0] text-[#64748B] text-sm">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-16 pb-24 md:pb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="flex items-center gap-2.5">
               <Image
-                src="/logo.png"
-                alt="Next Connection Group"
-                width={100}
-                height={34}
-                className="h-8 w-auto object-contain"
+                src="/logo-transparent.png"
+                alt="NEXT CONNECTION GROUP"
+                width={96}
+                height={28}
+                className="h-7 w-auto object-contain"
               />
-              <span className="font-extrabold text-slate-900 text-sm tracking-wide">
-                Next Connection
+              <span className="font-display text-xs font-bold tracking-[0.12em] uppercase text-[#0B1D35]">
+                Connection Group
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
-              Ecosistema empresarial de servicios financieros y de bienestar. Líneas de crédito, fondos de inversión, pólizas y nutrición deportiva en una sola plataforma.
+            <p className="text-xs leading-relaxed text-[#64748B] max-w-xs">
+              Planificación financiera y patrimonial con visión estratégica,
+              claridad y acompañamiento a largo plazo.
             </p>
-
-            <div className="space-y-2 text-xs text-slate-600 font-medium">
-              <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-slate-400" />
-                <span>{ECOSYSTEM_INFO.contact.phone}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-slate-400" />
-                <span>{ECOSYSTEM_INFO.contact.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                <span>{ECOSYSTEM_INFO.contact.address}</span>
-              </div>
-            </div>
           </div>
 
-          {/* Soluciones: Crédito */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" />
-              Crédito
+          {/* Navigation Column */}
+          <div className="lg:col-span-3">
+            <h4 className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#111827] mb-4">
+              Navegación
             </h4>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("credito")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Libre Inversión y Personal
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("credito")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Crédito Comercial y PyME
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("credito")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Libranza Institucional
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("credito")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Financiación con Respaldo
-                </button>
-              </li>
+            <ul className="space-y-2.5 text-xs">
+              {navLinks.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="text-[#64748B] hover:text-[#123B68] transition-colors font-medium"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Soluciones: Inversiones */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" />
-              Inversiones
+          {/* Legal & Portal Column */}
+          <div className="lg:col-span-2">
+            <h4 className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#111827] mb-4">
+              Legal &amp; Acceso
             </h4>
-            <ul className="space-y-2 text-xs text-slate-600">
+            <ul className="space-y-2.5 text-xs">
               <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("inversiones")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Fondo Renta Conservadora
-                </button>
+                <span className="text-[#64748B] hover:text-[#123B68] transition-colors cursor-pointer font-medium">
+                  Política de privacidad
+                </span>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("inversiones")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Fondo Crecimiento Moderado
-                </button>
+                <span className="text-[#64748B] hover:text-[#123B68] transition-colors cursor-pointer font-medium">
+                  Términos y condiciones
+                </span>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("inversiones")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Portafolio Dinámico & Alto Rendimiento
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("inversiones")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Estrategia de Interés Compuesto
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Soluciones: Seguros */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-600 inline-block" />
-              Seguros
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("seguros")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Póliza de Salud Integral
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("seguros")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Seguro de Vida & Familia
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("seguros")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Póliza Vehicular Todo Riesgo
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("seguros")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Protección Integral Hogar
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Soluciones: Bienestar & Citas */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-              Bienestar & Citas
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("fit")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Proteínas, Creatinas & Suplementación
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openModal("fit")}
-                  className="hover:text-slate-900 transition-colors text-left"
-                >
-                  Descuento Exclusivo (20% OFF)
-                </button>
-              </li>
-              <li className="pt-2">
                 <Link
-                  href="/citas"
-                  className="inline-flex items-center gap-1.5 font-bold text-slate-900 hover:text-slate-700 transition-colors"
+                  href="/portal"
+                  className="text-[#64748B] hover:text-[#123B68] transition-colors font-medium"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Agendar Asesoría en Vivo</span>
+                  Portal de clientes
                 </Link>
+              </li>
+              <li>
+                <a
+                  href={ECOSYSTEM_INFO.adminPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#123B68] hover:text-[#0B1D35] transition-colors font-semibold"
+                >
+                  <span>Acceso administrador</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Verified Contact Column */}
+          <div className="lg:col-span-3">
+            <h4 className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#111827] mb-4">
+              Contacto
+            </h4>
+            <ul className="space-y-2.5 text-xs text-[#64748B]">
+              <li className="flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-[#285B8E] shrink-0" />
+                <span>{ECOSYSTEM_INFO.contact.phone}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#285B8E] shrink-0" />
+                <span className="break-all">{ECOSYSTEM_INFO.contact.email}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#285B8E] shrink-0 mt-0.5" />
+                <span>{ECOSYSTEM_INFO.contact.address}</span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Next Connection Group. Todos los derechos reservados.</p>
-          <div className="flex items-center gap-6">
-            <a
-              href={ECOSYSTEM_INFO.adminPortalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-600 hover:text-slate-900 flex items-center gap-1 transition-colors font-semibold"
-            >
-              <span>Acceso Administrador</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-            <span className="text-slate-300">•</span>
-            <span className="hover:text-slate-800 cursor-pointer">Términos y Condiciones</span>
-            <span className="text-slate-300">•</span>
-            <span className="hover:text-slate-800 cursor-pointer">Política de Privacidad</span>
-          </div>
+        {/* Bottom Copyright */}
+        <div className="mt-12 pt-6 border-t border-[#E5EAF0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
+          <p>© 2026 NEXT CONNECTION GROUP. Todos los derechos reservados.</p>
+          <span className="text-[11px] text-[#94A3B8]">
+            Planificación Financiera y Patrimonial
+          </span>
         </div>
       </div>
     </footer>

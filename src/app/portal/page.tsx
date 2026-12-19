@@ -859,7 +859,7 @@ function PortalContent() {
 
                             {fileList.length > 0 && (
                               <div className="space-y-1.5 mb-2.5">
-                                {fileList.map((file, idx) => (
+                                {fileList.map((file: any, idx: number) => (
                                   <div
                                     key={file.id || idx}
                                     className="flex items-center justify-between p-2 rounded-xl bg-white border border-emerald-200/80 text-xs text-slate-700 shadow-2xs"

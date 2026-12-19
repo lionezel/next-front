@@ -1,16 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  ChevronDown,
-  HelpCircle,
-  ShieldCheck,
-  CheckCircle2,
-  Calendar,
-  ArrowRight,
-  PhoneCall,
-  Sparkles,
-} from "lucide-react";
+import { Plus, Minus, ArrowRight } from "lucide-react";
 
 interface FaqItem {
   question: string;
@@ -23,7 +14,7 @@ export default function FaqInteractiveSection() {
 
   const faqs: FaqItem[] = [
     {
-      tag: "Costos y Tarifas",
+      tag: "Costos y tarifas",
       question: "¿La asesoría patrimonial o el estudio de crédito tienen algún costo?",
       answer:
         "No. Todas nuestras asesorías financieras, comparativas de seguros y estudios de viabilidad son 100% personalizadas y sin ningún costo para ti. Nuestros honorarios son asumidos directamente por las entidades aseguradoras y financieras aliadas bajo convenios institucionales, garantizando que tú siempre recibas la tarifa directa más baja o preferencial.",
@@ -35,28 +26,28 @@ export default function FaqInteractiveSection() {
         "Porque en una sucursal tradicional te ofrecerán únicamente el producto exclusivo de esa entidad. En Next Connection Group comparamos más de 35 compañías en tiempo real, adaptando la póliza o crédito a tu capacidad exacta. Además, tienes a un asesor personal permanente que te defiende y acompaña en caso de reclamaciones o siniestros.",
     },
     {
-      tag: "Siniestros y Reclamaciones",
-      question: "¿Qué pasa si ocurre un siniestro (accidente, urgencia médica, daño) o necesito cobrar mi póliza?",
+      tag: "Siniestros y reclamaciones",
+      question: "¿Qué pasa si ocurre un siniestro o necesito cobrar mi póliza?",
       answer:
         "Ese es nuestro mayor valor agregado: no te dejamos solo en los momentos difíciles. Nuestro departamento de operaciones y siniestros se encarga de radicar la documentación, hacer seguimiento ante la aseguradora y velar por el cumplimiento de los tiempos de indemnización y coberturas pactadas.",
     },
     {
-      tag: "Tiempos de Respuesta",
+      tag: "Tiempos de respuesta",
       question: "¿Cuánto tarda el proceso de aprobación y desembolso de un crédito o emisión de póliza?",
       answer:
         "Gracias a nuestra integración digital con las entidades, las pólizas de vehículos, salud y vida pueden emitirse en el mismo día hábil. En créditos de libre inversión y libranza, la respuesta de pre-aprobación toma minutos y el desembolso a tu cuenta bancaria se completa en 24 horas hábiles tras la firma digital.",
     },
     {
-      tag: "Respaldo y Cobertura",
+      tag: "Respaldo y cobertura",
       question: "¿Qué compañías aseguradoras y entidades financieras respaldan sus servicios?",
       answer:
         "Trabajamos con más de 35 aseguradoras y corporaciones financieras vigiladas a nivel nacional e internacional, entre ellas: Sura, Seguros Bolívar, Allianz, AXA Colpatria, Mapfre, Seguros del Estado, MetLife, Pan-American Life, Chubb, Bancolombia, Banco de Bogotá y cooperativas aliadas.",
     },
     {
-      tag: "Modalidades de Atención",
+      tag: "Modalidades de atención",
       question: "¿Cómo puedo acceder a la asesoría y dónde están ubicados?",
       answer:
-        "Ofrecemos doble modalidad según tu comodidad: 100% digital a nivel nacional a través de videollamadas 1 a 1 por Google Meet, o presencial en nuestras sedes corporativas en Medellín y Bogotá. Puedes agendar tu horario exacto en nuestro centro de reservas en tiempo real.",
+        "Ofrecemos doble modalidad según tu comodidad: 100% digital a nivel nacional a través de videollamadas 1 a 1 por Microsoft Teams, o presencial en nuestras sedes corporativas en Medellín y Bogotá. Puedes agendar tu horario exacto en nuestro centro de reservas en tiempo real.",
     },
   ];
 
@@ -72,62 +63,52 @@ export default function FaqInteractiveSection() {
   };
 
   return (
-    <section className="py-12 sm:py-16 md:py-20 bg-white border-b border-slate-200/90 relative">
-      <div className="max-w-4xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center space-y-3 mb-8 sm:mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
-            <HelpCircle className="w-4 h-4 text-sky-600" />
-            <span>Transparencia Total</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-            Preguntas Frecuentes (FAQ)
+    <section className="py-20 sm:py-28 bg-white relative">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Revolut Minimal Header */}
+        <div className="mb-12 sm:mb-14">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0075EB]">
+            Preguntas frecuentes
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#191C1F] tracking-[-0.035em] leading-[1.06] mt-2">
+            Todo claro, sin letra pequeña.
           </h2>
-          <p className="text-xs sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
-            Resolvemos las dudas más habituales sobre nuestro modelo de acompañamiento, costos, tiempos y coberturas.
-          </p>
         </div>
 
-        {/* Accordion List */}
-        <div className="space-y-3 sm:space-y-4">
+        {/* Clean Hairline Accordion */}
+        <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
           {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div
-                key={idx}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-                  isOpen
-                    ? "border-sky-300 bg-sky-50/20 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
-              >
+              <div key={idx} className="py-5 sm:py-6">
                 <button
                   type="button"
                   onClick={() => handleToggle(idx)}
-                  className="w-full p-4 sm:p-5 flex items-center justify-between text-left gap-4 cursor-pointer"
+                  className="w-full flex items-center justify-between text-left gap-6 cursor-pointer group"
                 >
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-100/70 px-2 py-0.5 rounded-md inline-block">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#75808A] block mb-1">
                       {faq.tag}
                     </span>
-                    <h3 className="text-xs sm:text-sm md:text-base font-bold text-slate-900">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#191C1F] group-hover:text-[#0075EB] transition-colors">
                       {faq.question}
                     </h3>
                   </div>
-                  <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
+
+                  <span
+                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       isOpen
-                        ? "bg-sky-600 text-white rotate-180"
-                        : "bg-slate-100 text-slate-600"
+                        ? "bg-[#191C1F] text-white"
+                        : "bg-[#F4F5F7] text-[#191C1F] group-hover:bg-[#E8EAEE]"
                     }`}
                   >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
+                    {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  </span>
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal border-t border-slate-100 mt-1">
-                    <p className="pt-3">{faq.answer}</p>
+                  <div className="pt-4 pr-12 text-sm sm:text-[15px] text-[#505A63] leading-relaxed">
+                    {faq.answer}
                   </div>
                 )}
               </div>
@@ -135,28 +116,33 @@ export default function FaqInteractiveSection() {
           })}
         </div>
 
-        {/* Action Callout */}
-        <div className="mt-8 sm:mt-12 p-5 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-3">
-          <p className="text-xs sm:text-sm font-semibold text-slate-700">
-            ¿Tienes un requerimiento especial para tu familia o tu empresa?
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* Clean Revolut Bottom CTA */}
+        <div className="mt-12 p-7 sm:p-9 rounded-[28px] bg-[#F4F5F7] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div>
+            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#191C1F] tracking-[-0.02em]">
+              ¿Tienes un caso particular?
+            </h3>
+            <p className="text-sm text-[#505A63] mt-1">
+              Habla directamente con un especialista patrimonial sin costo.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleBookClick}
-              className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-sky-500/20"
+              className="revolut-pill-dark px-6 py-3 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
-              <Calendar className="w-4 h-4 text-white" />
-              <span>Agendar Asesoría 1 a 1 Gratuita</span>
+              <span>Agendar asesoría</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
             <a
-              href="https://wa.me/573001234567?text=Hola,%20deseo%20una%20asesoria%20personalizada%20con%20Next%20Connection%20Group"
+              href="https://wa.me/573127794344?text=Hola,%20deseo%20una%20asesoria%20personalizada%20con%20Next%20Connection%20Group"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 transition-all"
+              className="px-6 py-3 rounded-full bg-white text-[#191C1F] hover:bg-[#EAECEF] border border-black/[0.08] text-sm font-semibold transition-colors"
             >
-              <PhoneCall className="w-4 h-4 text-emerald-400" />
-              <span>Contactar por WhatsApp</span>
+              WhatsApp
             </a>
           </div>
         </div>

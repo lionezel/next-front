@@ -146,10 +146,10 @@ export const ECOSYSTEM_INFO = {
   tagline: 'Crédito, Inversiones, Seguros y Bienestar en una sola plataforma integrada',
   adminPortalUrl: 'http://localhost:3001', // Reference to next-admin
   contact: {
-    phone: '+57 (300) 123-4567',
-    whatsapp: '+573001234567',
-    email: 'contacto@gruponext.com',
-    address: 'Torre Empresarial Financiera, Calle 100 # 15-20, Bogotá, Colombia',
+    phone: '+57 312 779 4344',
+    whatsapp: '+573127794344',
+    email: 'ceo@nextconnectiongroup.com',
+    address: 'Medellín, Antioquia, Colombia',
     schedule: 'Lunes a Viernes 8:00 AM - 6:00 PM',
   },
 };

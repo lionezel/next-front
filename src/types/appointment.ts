@@ -44,30 +44,12 @@ export interface BranchOffice {
 
 export const BRANCH_OFFICES: BranchOffice[] = [
   {
-    id: "bogota_principal",
-    name: "Sede Principal Bogotá",
-    city: "Bogotá D.C.",
-    address: "Calle 100 # 15-20, Torre Financiera, Piso 8",
-    schedule: "Lunes a Viernes 8:00 AM - 5:00 PM, Sábados 8:00 AM - 12:00 PM",
-    phone: "+57 (601) 745-0000",
-    active: true,
-  },
-  {
-    id: "medellin_poblado",
-    name: "Sede Medellín - El Poblado",
-    city: "Medellín",
-    address: "Carrera 43A # 5A-113, Centro Empresarial, Oficina 402",
-    schedule: "Lunes a Viernes 8:00 AM - 5:00 PM, Sábados 8:00 AM - 12:00 PM",
-    phone: "+57 (604) 604-1111",
-    active: true,
-  },
-  {
-    id: "cali_granada",
-    name: "Sede Cali - Granada",
-    city: "Cali",
-    address: "Avenida 9N # 12N-35, Edificio Corporativo, Piso 3",
-    schedule: "Lunes a Viernes 8:00 AM - 5:00 PM",
-    phone: "+57 (602) 889-2222",
+    id: "medellin_principal",
+    name: "Sede Principal",
+    city: "Medellín, Antioquia",
+    address: "Medellín, Antioquia, Colombia",
+    schedule: "Lunes a Viernes 8:00 AM - 6:00 PM",
+    phone: "+57 312 779 4344",
     active: true,
   },
 ];

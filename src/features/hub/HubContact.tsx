@@ -2,14 +2,8 @@
 
 import React, { useState } from "react";
 import {
-  Send,
-  MessageSquare,
-  Phone,
-  Mail,
-  User,
-  Building2,
+  ArrowRight,
   MapPin,
-  MessageCircle,
   ExternalLink,
 } from "lucide-react";
 import { submitGeneralLead } from "@/src/services/firebase/leadsService";
@@ -63,46 +57,49 @@ export default function HubContact() {
   };
 
   return (
-    <section
-      id="contacto"
-      className="py-10 sm:py-16 bg-slate-50/70 relative overflow-hidden border-t border-slate-200/80"
-    >
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8">
+    <section id="contacto" className="py-20 sm:py-28 bg-[#F7F7F7] relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center max-w-xl mx-auto mb-8 sm:mb-10 space-y-1.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Atención & Sedes
+        <div className="max-w-2xl mb-12 sm:mb-14">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0075EB]">
+            Atención & sedes
           </span>
-          <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Oficinas Presenciales y Contacto
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#191C1F] tracking-[-0.035em] leading-[1.06] mt-2">
+            Oficinas presenciales y contacto directo.
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Visítanos en nuestras sedes o déjanos tu consulta escrita.
+          <p className="text-sm sm:text-base text-[#505A63] mt-3">
+            Visítanos en nuestras sedes corporativas o envíanos tu consulta escrita.
           </p>
         </div>
 
-        {/* 2-Column Grid: Physical Offices + Written Form */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
-          {/* Card 1: Physical Offices & WhatsApp */}
-          <div className="lg:col-span-5 rounded-3xl bg-slate-900 text-white p-5 sm:p-7 flex flex-col justify-between shadow-sm relative overflow-hidden border border-slate-800">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-slate-200">
-                <Building2 className="w-3.5 h-3.5 text-sky-400" />
-                <span>Sedes Corporativas</span>
+        {/* 2-Column Revolut Bento Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Card 1: Obsidian Dark Offices Card */}
+          <div className="lg:col-span-5 rounded-[32px] bg-[#0B0C0E] text-white p-7 sm:p-9 flex flex-col justify-between">
+            <div className="space-y-6">
+              <div>
+                <span className="inline-block text-xs font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
+                  Sedes corporativas
+                </span>
+                <h3 className="font-display text-2xl font-extrabold text-white tracking-[-0.02em] mt-1.5">
+                  Atención presencial VIP
+                </h3>
               </div>
 
               <div className="space-y-3">
                 {BRANCH_OFFICES.map((branch) => (
                   <div
                     key={branch.id}
-                    className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1"
+                    className="p-4 rounded-[20px] bg-white/[0.06] border border-white/10 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white">{branch.city}</span>
-                      <span className="text-[10px] text-slate-400">{branch.name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold text-white">
+                        {branch.city}
+                      </span>
+                      <span className="text-[11px] text-white/50">{branch.name}</span>
                     </div>
-                    <p className="text-[11px] text-slate-300 leading-snug flex items-start gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                    <p className="text-xs text-white/70 leading-relaxed flex items-start gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-[#38BDF8] shrink-0 mt-0.5" />
                       <span>{branch.address}</span>
                     </p>
                   </div>
@@ -110,89 +107,79 @@ export default function HubContact() {
               </div>
             </div>
 
-            <div className="pt-4 mt-4 border-t border-white/10">
+            <div className="pt-6 mt-6 border-t border-white/10">
               <a
                 href={`https://wa.me/${ECOSYSTEM_INFO.contact.whatsapp.replace(/[^0-9]/g, "")}?text=Hola,%20quisiera%20asesoría%20sobre%20los%20servicios%20de%20Next%20Connection%20Group`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95"
+                className="w-full py-3.5 px-6 rounded-full bg-white text-[#191C1F] hover:bg-[#F4F5F7] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle className="w-4 h-4" />
-                <span>Hablar por WhatsApp Directo</span>
-                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                <span>Hablar por WhatsApp directo</span>
+                <ExternalLink className="w-4 h-4 opacity-70" />
               </a>
             </div>
           </div>
 
-          {/* Card 2: Written Message Form */}
-          <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs">
-            <div className="mb-4">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+          {/* Card 2: Clean White Written Form */}
+          <div className="lg:col-span-7 bg-white border border-black/[0.06] rounded-[32px] p-7 sm:p-9">
+            <div className="mb-6">
+              <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#191C1F] tracking-[-0.02em]">
                 Déjanos tu consulta por escrito
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm text-[#505A63] mt-1">
                 Te responderemos por correo o celular en menos de 2 horas hábiles.
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Tu Nombre *
+                  <label className="block text-xs font-semibold text-[#191C1F] mb-1.5">
+                    Nombre completo *
                   </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nombre y apellido"
-                      value={formData.fullName}
-                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nombre y apellido"
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    className="w-full bg-[#F4F5F7] border border-transparent focus:border-[#191C1F] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#191C1F] placeholder:text-[#8B95A1] focus:outline-none transition-colors"
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Correo Electrónico *
+                  <label className="block text-xs font-semibold text-[#191C1F] mb-1.5">
+                    Correo electrónico *
                   </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="correo@ejemplo.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    required
+                    placeholder="correo@ejemplo.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full bg-[#F4F5F7] border border-transparent focus:border-[#191C1F] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#191C1F] placeholder:text-[#8B95A1] focus:outline-none transition-colors"
+                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#191C1F] mb-1.5">
                     Teléfono / WhatsApp *
                   </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type="tel"
-                      required
-                      placeholder="300 123 4567"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                    />
-                  </div>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="300 123 4567"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full bg-[#F4F5F7] border border-transparent focus:border-[#191C1F] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#191C1F] placeholder:text-[#8B95A1] focus:outline-none transition-colors"
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Área de Interés
+                  <label className="block text-xs font-semibold text-[#191C1F] mb-1.5">
+                    Área de interés
                   </label>
                   <select
                     value={formData.verticalInterest}
@@ -202,10 +189,10 @@ export default function HubContact() {
                         verticalInterest: e.target.value as any,
                       })
                     }
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
+                    className="w-full bg-[#F4F5F7] border border-transparent focus:border-[#191C1F] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#191C1F] focus:outline-none transition-colors"
                   >
                     <option value="ecosistema">Asesoría General</option>
-                    <option value="credito">Crédito & Financiación</option>
+                    <option value="credito">Finanzas & Créditos</option>
                     <option value="inversiones">Inversiones & Capital</option>
                     <option value="seguros">Seguros & Pólizas</option>
                     <option value="fit">Nutrición & Fit</option>
@@ -214,29 +201,29 @@ export default function HubContact() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Mensaje o Consulta
+                <label className="block text-xs font-semibold text-[#191C1F] mb-1.5">
+                  Mensaje o consulta
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   placeholder="Cuéntanos brevemente qué necesitas..."
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
+                  className="w-full bg-[#F4F5F7] border border-transparent focus:border-[#191C1F] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#191C1F] placeholder:text-[#8B95A1] focus:outline-none transition-colors"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs text-white bg-slate-900 hover:bg-slate-800 shadow-2xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 active:scale-98"
+                className="revolut-pill-dark w-full sm:w-auto px-8 py-3.5 text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <span>Enviando mensaje...</span>
                 ) : (
                   <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Enviar Mensaje</span>
+                    <span>Enviar mensaje</span>
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>

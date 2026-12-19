@@ -1,119 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-surface-card: #FFFFFF;
-  --color-foreground: #0F172A;
-  
-  /* Hub & Corporate - Sober & Refined */
-  --color-brand-sky: #0284C7;
-  --color-brand-sky-light: #38BDF8;
-  --color-brand-cyan: #0EA5E9;
-  --color-brand-cyan-light: #7DD3FC;
-  --color-brand-ice: #F0F9FF;
-  
-  /* Vertical Colors - Refined for Light Theme */
-  --color-credito-primary: #059669;
-  --color-credito-accent: #10B981;
-  
-  --color-inversiones-primary: #4F46E5;
-  --color-inversiones-accent: #6366F1;
-  
-  --color-seguros-primary: #0284C7;
-  --color-seguros-accent: #0EA5E9;
-  
-  --color-fit-primary: #EA580C;
-  --color-fit-accent: #F97316;
+  /* NEXT CONNECTION GROUP — Private Banking x Fintech Palette */
+  --color-background: #FFFFFF;
+  --color-surface: #F6F8FB;
+  --color-navy-deep: #0B1D35;
+  --color-blue-primary: #123B68;
+  --color-blue-secondary: #285B8E;
+  --color-blue-light: #EAF1F8;
+  --color-text-primary: #111827;
+  --color-text-secondary: #64748B;
+  --color-gold-accent: #B99A62;
+  --color-border-subtle: #E5EAF0;
 
-  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: #FFFFFF;
+    color: #111827;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
   }
 
   ::selection {
-    background-color: #E0F2FE;
-    color: #0369A1;
+    background-color: #EAF1F8;
+    color: #123B68;
   }
 }
 
 @layer utilities {
-  .glass-light {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 232, 240, 0.8);
+  .ncg-card-light {
+    background-color: #FFFFFF;
+    border: 1px solid #E5EAF0;
+    border-radius: 24px;
+    box-shadow: 0 2px 12px rgba(11, 29, 53, 0.03);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
   }
-
-  .glass-cyan {
-    background: rgba(240, 249, 255, 0.75);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(186, 230, 253, 0.6);
-  }
-
-  .glass-card-light {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
-  }
-
-  .glass-card-hover {
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  
-  .glass-card-hover:hover {
+  .ncg-card-light:hover {
     transform: translateY(-4px);
-    border-color: #7DD3FC;
-    box-shadow: 0 20px 35px -5px rgba(2, 132, 199, 0.1);
+    border-color: #CBD7E6;
+    box-shadow: 0 20px 40px -12px rgba(11, 29, 53, 0.09);
   }
 
-  .gradient-text-hub {
-    background: linear-gradient(135deg, #0F172A 15%, #0284C7 55%, #06B6D4 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+  .ncg-card-navy {
+    background-color: #0B1D35;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    box-shadow: 0 12px 32px -8px rgba(11, 29, 53, 0.22);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-
-  .gradient-text-sky {
-    background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 50%, #38BDF8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .gradient-text-credito {
-    background: linear-gradient(135deg, #065F46 0%, #059669 60%, #10B981 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .gradient-text-inversiones {
-    background: linear-gradient(135deg, #3730A3 0%, #4F46E5 60%, #6366F1 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .gradient-text-seguros {
-    background: linear-gradient(135deg, #075985 0%, #0284C7 60%, #0EA5E9 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .gradient-text-fit {
-    background: linear-gradient(135deg, #9A3412 0%, #EA580C 60%, #F97316 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .fade-mask-x {
-    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  .ncg-card-navy:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 48px -12px rgba(11, 29, 53, 0.34);
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -125,75 +72,35 @@
   }
 }
 
-@keyframes floatSlow {
+@keyframes floatGentle {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(-16px) rotate(2deg);
+    transform: translateY(-8px);
   }
 }
 
-@keyframes floatReverse {
+@keyframes floatGentleReverse {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(14px) rotate(-2deg);
+    transform: translateY(8px);
   }
 }
 
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
+.animate-float-gentle {
+  animation: floatGentle 6s ease-in-out infinite;
+}
+
+.animate-float-gentle-reverse {
+  animation: floatGentleReverse 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-gentle,
+  .animate-float-gentle-reverse {
+    animation: none;
   }
-  50% {
-    opacity: 0.75;
-    transform: scale(1.05);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 7s ease-in-out infinite;
-}
-
-.animate-float-reverse {
-  animation: floatReverse 8s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 5s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  animation: shimmer 2.5s infinite;
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 32s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
 }

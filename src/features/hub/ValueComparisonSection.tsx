@@ -1,51 +1,34 @@
 "use client";
 
 import React from "react";
-import {
-  Check,
-  X,
-  Sparkles,
-  ShieldCheck,
-  Layers,
-  ArrowRight,
-  TrendingUp,
-  Clock,
-  HeartHandshake,
-  BadgePercent,
-  CheckCircle2,
-} from "lucide-react";
+import { Check, Minus, ArrowRight } from "lucide-react";
 
 export default function ValueComparisonSection() {
   const comparisonRows = [
     {
-      aspect: "Opciones de Comparación",
+      aspect: "Opciones de comparación",
       traditional: "Solo te ofrecen el producto de su propio banco o aseguradora.",
       nextConnection: "Comparamos simultáneamente más de 35 aseguradoras y bancos líderes.",
-      badge: "Multimarca",
     },
     {
-      aspect: "Costo de la Asesoría",
-      traditional: "Suelen cobrar comisiones de intermediación o estudio ocultas.",
-      nextConnection: "100% gratuita para ti. Nuestras tarifas son directas o preferenciales.",
-      badge: "$0 Costo",
+      aspect: "Costo de la asesoría",
+      traditional: "Comisiones de intermediación o estudios con costos ocultos.",
+      nextConnection: "100% gratuita para ti. Tarifas directas o preferenciales.",
     },
     {
-      aspect: "Acompañamiento en Siniestros",
-      traditional: "Quedas solo llamando a call centers y esperando meses de respuesta.",
-      nextConnection: "Defendemos tus derechos y gestionamos la reclamación punto a punto.",
-      badge: "Soporte VIP",
+      aspect: "Acompañamiento en siniestros",
+      traditional: "Call centers lentos y meses de espera sin respaldo.",
+      nextConnection: "Defendemos tus derechos y gestionamos cada reclamación punto a punto.",
     },
     {
-      aspect: "Tiempo y Tramitología",
+      aspect: "Tiempo y tramitología",
       traditional: "Filas presenciales, copias autenticadas y semanas de espera.",
       nextConnection: "Radicación 100% digital, firma electrónica y respuesta en 24h.",
-      badge: "Agilidad",
     },
     {
-      aspect: "Ecosistema Centralizado",
-      traditional: "Tus créditos en un lado, seguros en otro y tus compras dispersas.",
-      nextConnection: "Un único portal web donde ves tus pólizas, créditos y documentos.",
-      badge: "Todo en Uno",
+      aspect: "Ecosistema centralizado",
+      traditional: "Créditos en un lado, seguros en otro y documentos dispersos.",
+      nextConnection: "Un único portal web para gestionar créditos, pólizas y soportes.",
     },
   ];
 
@@ -57,122 +40,107 @@ export default function ValueComparisonSection() {
   };
 
   return (
-    <section className="py-12 sm:py-16 md:py-20 bg-slate-50/60 border-b border-slate-200/90 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto space-y-3 mb-8 sm:mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-2xs">
-            <HeartHandshake className="w-4 h-4 text-sky-500" />
-            <span>Transparencia y Valor Agregado</span>
+    <section className="py-20 sm:py-28 bg-white relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Revolut Editorial Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12 sm:mb-16">
+          <div className="max-w-2xl">
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0075EB]">
+              Transparencia total
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#191C1F] tracking-[-0.035em] leading-[1.06] mt-2">
+              ¿Por qué elegir Next Connection y no la banca tradicional?
+            </h2>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-            ¿Por qué hacer las cosas con Next Connection Group?
-          </h2>
-          <p className="text-xs sm:text-base text-slate-600 leading-relaxed">
-            Descubre por qué miles de personas y empresas eligen gestionar sus créditos, pólizas e inversiones a través de nuestro ecosistema en lugar de ir directamente a una entidad tradicional.
-          </p>
+
+          <button
+            type="button"
+            onClick={handleOpenAppointment}
+            className="revolut-pill-dark px-6 py-3.5 text-sm font-semibold inline-flex items-center gap-2 self-start lg:self-auto cursor-pointer"
+          >
+            <span>Comparar mi caso gratis</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Comparison Table / Cards */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-8 sm:mb-12">
+        {/* Clean Revolut Comparison Matrix */}
+        <div className="rounded-[32px] overflow-hidden border border-black/[0.08] bg-white mb-10 sm:mb-14">
           {/* Header Row */}
-          <div className="grid grid-cols-1 md:grid-cols-12 bg-slate-100/80 border-b border-slate-200 text-xs font-black uppercase tracking-wider text-slate-700">
-            <div className="hidden md:block md:col-span-4 p-4 text-slate-500">
-              Aspecto Clave
+          <div className="hidden md:grid grid-cols-12 border-b border-black/[0.08] text-xs font-semibold uppercase tracking-[0.06em]">
+            <div className="col-span-4 px-7 py-5 text-[#75808A] bg-[#F7F7F7]">
+              Aspecto clave
             </div>
-            <div className="hidden md:block md:col-span-4 p-4 text-slate-500 text-center">
-              Ventanilla Tradicional
+            <div className="col-span-4 px-7 py-5 text-[#75808A] bg-[#F7F7F7]">
+              Ventanilla tradicional
             </div>
-            <div className="hidden md:block md:col-span-4 p-4 bg-sky-50/80 text-sky-900 text-center border-l border-sky-100">
-              Con Next Connection Group
+            <div className="col-span-4 px-7 py-5 bg-[#191C1F] text-white">
+              Next Connection Group
             </div>
           </div>
 
-          {/* Body Rows */}
-          <div className="divide-y divide-slate-100">
+          {/* Rows */}
+          <div className="divide-y divide-black/[0.07]">
             {comparisonRows.map((row, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 md:grid-cols-12 items-center hover:bg-slate-50/60 transition-colors p-4 sm:p-5 md:p-0"
+                className="grid grid-cols-1 md:grid-cols-12 items-stretch"
               >
-                {/* Aspect Label */}
-                <div className="md:col-span-4 md:p-5 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-bold text-slate-900">
-                      {row.aspect}
-                    </span>
-                    <span className="md:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      {row.badge}
-                    </span>
-                  </div>
+                <div className="md:col-span-4 px-6 sm:px-7 py-5 sm:py-6 flex items-center bg-white">
+                  <span className="font-display text-sm sm:text-[15px] font-bold text-[#191C1F]">
+                    {row.aspect}
+                  </span>
                 </div>
 
-                {/* Traditional Entity */}
-                <div className="md:col-span-4 md:p-5 flex items-start gap-2.5 text-xs text-slate-500 mt-2 md:mt-0">
-                  <div className="w-5 h-5 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 mt-0.5">
-                    <X className="w-3 h-3" />
-                  </div>
-                  <div>
-                    <span className="md:hidden font-bold text-slate-400 block text-[10px] uppercase">
-                      Tradicional:
-                    </span>
-                    <span>{row.traditional}</span>
-                  </div>
+                <div className="md:col-span-4 px-6 sm:px-7 pb-4 md:py-6 flex items-start gap-3 text-sm text-[#6B7680] bg-white">
+                  <span className="w-5 h-5 rounded-full bg-[#F4F5F7] text-[#8B95A1] flex items-center justify-center shrink-0 mt-0.5">
+                    <Minus className="w-3 h-3 stroke-[2.5]" />
+                  </span>
+                  <span>{row.traditional}</span>
                 </div>
 
-                {/* Next Connection Group */}
-                <div className="md:col-span-4 md:p-5 md:border-l md:border-sky-100 bg-sky-50/30 flex items-start gap-2.5 text-xs text-slate-800 font-medium mt-3 md:mt-0 p-3 rounded-xl md:rounded-none">
-                  <div className="w-5 h-5 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <Check className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="md:hidden font-bold text-sky-700 block text-[10px] uppercase">
-                      Con Next Connection:
-                    </span>
-                    <span className="text-sky-950 font-semibold">{row.nextConnection}</span>
-                  </div>
+                <div className="md:col-span-4 px-6 sm:px-7 py-5 md:py-6 flex items-start gap-3 text-sm text-white bg-[#191C1F] border-t md:border-t-0 border-white/10">
+                  <span className="w-5 h-5 rounded-full bg-[#0075EB] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                  <span className="font-medium leading-relaxed">{row.nextConnection}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* 3 Pillars of Confidence Inspired by Goque Group */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center font-bold">
-              <ShieldCheck className="w-5 h-5" />
+        {/* 3 Clean Bento Pillars */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+          {[
+            {
+              number: "01",
+              title: "Asesoría 100% imparcial",
+              desc: "No estamos atados a una sola marca. Buscamos la opción real que más te convenga en cobertura y tasa.",
+            },
+            {
+              number: "02",
+              title: "Negociación por volumen",
+              desc: "Al canalizar miles de solicitudes y pólizas, conseguimos primas y condiciones preferenciales exclusivas.",
+            },
+            {
+              number: "03",
+              title: "Respuesta en menos de 24h",
+              desc: "Radicamos directamente con ejecutivos corporativos para agilizar tus desembolsos y emisiones.",
+            },
+          ].map((pillar) => (
+            <div
+              key={pillar.number}
+              className="p-7 sm:p-8 rounded-[28px] bg-[#F4F5F7] space-y-3"
+            >
+              <span className="text-xs font-bold text-[#75808A]">{pillar.number}</span>
+              <h3 className="font-display text-lg sm:text-xl font-extrabold tracking-[-0.02em] text-[#191C1F]">
+                {pillar.title}
+              </h3>
+              <p className="text-sm text-[#505A63] leading-relaxed">
+                {pillar.desc}
+              </p>
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Asesoría 100% Imparcial
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              No estamos casados con una sola marca. Nuestro deber es buscar la opción que más te convenga a ti en cobertura y tasa real.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center font-bold">
-              <BadgePercent className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Poder de Negociación por Volumen
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Al canalizar miles de pólizas y solicitudes, conseguimos primas especiales y condiciones que un usuario particular no puede obtener solo.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center font-bold">
-              <Clock className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Respuesta en Menos de 24h
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Olvídate de esperar semanas. Radicamos directamente con ejecutivos corporativos para agilizar tus desembolsos y emisiones.
-            </p>
-          </div>
+          ))}
         </div>
       </div>
     </section>

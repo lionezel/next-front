@@ -1,31 +1,34 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/src/components/layout/Navbar";
 import Footer from "@/src/components/layout/Footer";
 import Floating from "@/src/components/ui/Floating";
 import { AuthProvider } from "@/src/context/AuthContext";
 
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700", "900"],
+const inter = Inter({
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
-  variable: "--font-roboto",
+  variable: "--font-inter",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  weight: ["600", "700", "800"],
+  subsets: ["latin"],
+  variable: "--font-jakarta",
 });
 
 export const metadata: Metadata = {
-  title: "Next Connection Group | Ecosistema Financiero y Bienestar Integral",
+  title: "NEXT CONNECTION GROUP | Planificación Financiera y Patrimonial",
   description:
-    "Next Connection Group: Plataforma integral que une soluciones de Crédito ágil, Inversiones de alto rendimiento, Seguros con cobertura total y Productos Fit de bienestar y nutrición certificada.",
+    "NEXT CONNECTION GROUP: Soluciones financieras y patrimoniales diseñadas con visión estratégica, claridad y acompañamiento a largo plazo.",
   keywords: [
-    "Next Connection Group",
-    "Next Connection Group",
-    "Créditos en línea",
-    "Inversiones y rendimientos",
-    "Seguros de vida y salud",
-    "Productos fit",
-    "Suplementos deportivos",
+    "NEXT CONNECTION GROUP",
+    "Planificación financiera",
+    "Gestión patrimonial",
+    "Protección patrimonial",
+    "Estrategia financiera",
     "Fintech",
-    "Bienestar integral",
   ],
   icons: {
     icon: [
@@ -44,13 +47,11 @@ export default function RootLayout({
   return (
     <html lang="es" className="scroll-smooth">
       <body
-        className={`${roboto.variable} font-sans antialiased min-h-screen bg-[#F8FAFC] text-slate-900 selection:bg-sky-100 selection:text-sky-900 flex flex-col`}
+        className={`${inter.variable} ${jakarta.variable} font-sans antialiased min-h-screen bg-white text-[#111827] selection:bg-[#EAF1F8] selection:text-[#123B68] flex flex-col`}
       >
         <AuthProvider>
           <Navbar />
-          <div className="flex-1">
-            {children}
-          </div>
+          <div className="flex-1">{children}</div>
           <Floating />
           <Footer />
         </AuthProvider>
@@ -58,4 +59,3 @@ export default function RootLayout({
     </html>
   );
 }
-
