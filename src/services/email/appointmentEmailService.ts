@@ -186,6 +186,7 @@ export async function sendAppointmentCancellationEmail(params: {
   timeSlot: string;
   code: string;
   reason?: string;
+  additionalEmails?: string[];
 }) {
   const { clientName, email, serviceName, date, timeSlot, code, reason } = params;
 
