@@ -7,6 +7,10 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  - variable: N8N_API_KEY
+    value: nx_n8n_9f4a8c2e7b1d6a3f0e5c8b2a4d9f1e7c
+    availability:
+      - RUNTIME
 
 runConfig:
   minInstances: 0
