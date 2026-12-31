@@ -11,6 +11,18 @@ env:
     value: nx_n8n_9f4a8c2e7b1d6a3f0e5c8b2a4d9f1e7c
     availability:
       - RUNTIME
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
+  - variable: TELEGRAM_BOT_TOKEN
+    secret: TELEGRAM_BOT_TOKEN
+    availability:
+      - RUNTIME
+  - variable: N8N_OUTREACH_WEBHOOK_URL
+    value: https://nextconnection.app.n8n.cloud/webhook/diana-outreach-email
+    availability:
+      - RUNTIME
 
 runConfig:
   minInstances: 0
