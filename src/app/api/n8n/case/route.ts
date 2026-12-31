@@ -41,6 +41,9 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const {
+      caseId: rawCaseId = "",
+      code: rawCode = "",
+      telegramChatId = "",
       phone = "",
       email = "",
       clientName = "",
@@ -57,42 +60,82 @@ export async function POST(req: NextRequest) {
       channel = "whatsapp",
     } = body || {};
 
+    const cleanCaseId = String(rawCaseId || "").trim();
+    const cleanCode = String(rawCode || "").trim().toUpperCase();
+    const cleanTelegramChatId = String(telegramChatId || "").trim().replace(/^tg_/i, "");
+    const cleanDocNum = String(documentNumber || "").replace(/\D/g, "");
     const cleanEmail = String(email || "").trim().toLowerCase();
     const cleanPhone = normalizePhone(phone);
 
-    if (!cleanPhone && !cleanEmail) {
+    if (!cleanCaseId && !cleanCode && !cleanTelegramChatId && !cleanDocNum && !cleanPhone && !cleanEmail) {
       return NextResponse.json(
-        { ok: false, error: "Debes enviar al menos `phone` o `email` para buscar o crear el expediente." },
+        {
+          ok: false,
+          error: "Debes enviar al menos `code`, `telegramChatId`, `documentNumber`, `phone` o `email` para buscar el expediente.",
+        },
         { status: 400, headers: CORS_HEADERS }
       );
     }
 
-    // 1. Search existing active credit_cases by phone or email
-    const casesSnap = await getDocs(collection(db, "credit_cases"));
-    const matchingCases: any[] = [];
-    casesSnap.forEach((d) => {
-      const data = d.data();
-      const emailMatch = cleanEmail && String(data.email || "").trim().toLowerCase() === cleanEmail;
-      const phoneMatch = cleanPhone && phonesMatch(data.phone, cleanPhone);
-      if (emailMatch || phoneMatch) {
-        matchingCases.push({ id: d.id, ...data });
-      }
-    });
+    // 1. Search existing credit_cases by caseId, code, telegramChatId, documentNumber, phone or email
+    let activeCase: any = null;
 
-    // Prefer the most recently created non-rejected/non-disbursed case
-    matchingCases.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    const activeCase =
-      matchingCases.find((c) => !["rechazado", "cancelado", "desembolsado"].includes(c.status)) ||
-      matchingCases[0];
+    if (cleanCaseId) {
+      const directSnap = await getDoc(doc(db, "credit_cases", cleanCaseId));
+      if (directSnap.exists()) {
+        activeCase = { id: directSnap.id, ...directSnap.data() };
+      }
+    }
+
+    if (!activeCase) {
+      const casesSnap = await getDocs(collection(db, "credit_cases"));
+      const matchingCases: any[] = [];
+      casesSnap.forEach((d) => {
+        const data = d.data();
+        const codeMatch = cleanCode && String(data.code || "").trim().toUpperCase() === cleanCode;
+        const tgMatch =
+          cleanTelegramChatId &&
+          String(data.telegramChatId || "").trim().replace(/^tg_/i, "") === cleanTelegramChatId;
+        const docMatch =
+          cleanDocNum &&
+          cleanDocNum.length >= 5 &&
+          String(data.documentNumber || "").replace(/\D/g, "") === cleanDocNum;
+        const emailMatch = cleanEmail && String(data.email || "").trim().toLowerCase() === cleanEmail;
+        const phoneMatch = cleanPhone && phonesMatch(data.phone, cleanPhone);
+        if (codeMatch || tgMatch || docMatch || emailMatch || phoneMatch) {
+          matchingCases.push({ id: d.id, ...data });
+        }
+      });
+
+      // Prefer exact code match first, then active non-closed cases, then most recent
+      matchingCases.sort((a, b) => {
+        const aExact = cleanCode && String(a.code || "").trim().toUpperCase() === cleanCode ? 1 : 0;
+        const bExact = cleanCode && String(b.code || "").trim().toUpperCase() === cleanCode ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+        return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+      });
+      activeCase =
+        matchingCases.find((c) => !["rechazado", "cancelado", "desembolsado"].includes(c.status)) ||
+        matchingCases[0] ||
+        null;
+    }
 
     if (activeCase) {
-      // If the user sent updated info (e.g. email or creditType), optionally patch missing fields
+      // Link telegramChatId & activate agent on first contact if not yet linked
       const patch: Record<string, any> = {};
       if (cleanEmail && !activeCase.email) patch.email = cleanEmail;
-      if (cleanPhone && !activeCase.phone) patch.phone = cleanPhone;
+      if (cleanPhone && !activeCase.phone && !/^tg_/i.test(String(phone))) patch.phone = cleanPhone;
+      if (cleanTelegramChatId && String(activeCase.telegramChatId || "") !== cleanTelegramChatId) {
+        patch.telegramChatId = cleanTelegramChatId;
+        if (activeCase.aiAgentActive !== false && !activeCase.readyForHumanReview) {
+          patch.aiAgentActive = true;
+          patch.aiAgentStatus = "recolectando_documentos";
+        }
+      }
       if (Object.keys(patch).length > 0) {
         patch.updatedAt = serverTimestamp();
         await updateDoc(doc(db, "credit_cases", activeCase.id), patch);
+        activeCase = { ...activeCase, ...patch };
       }
 
       const summary = summarizeCaseDocuments(activeCase.documents);
@@ -105,12 +148,17 @@ export async function POST(req: NextRequest) {
           code: activeCase.code,
           clientName: activeCase.companyName || activeCase.clientName || "",
           clientType: activeCase.clientType || "persona_natural",
+          documentNumber: activeCase.documentNumber || "",
           economicActivity: activeCase.economicActivity || "",
           creditType: activeCase.creditType || "libre_inversion",
           amount: activeCase.amount || 0,
           status: activeCase.status || "estudio_inicial",
           phone: activeCase.phone || cleanPhone,
           email: activeCase.email || cleanEmail,
+          telegramChatId: activeCase.telegramChatId || cleanTelegramChatId || "",
+          aiAgentActive: Boolean(activeCase.aiAgentActive),
+          aiAgentStatus: activeCase.aiAgentStatus || (activeCase.readyForHumanReview ? "listo_para_revision_humana" : "inactivo"),
+          readyForHumanReview: Boolean(activeCase.readyForHumanReview),
           ...summary,
         },
         { headers: CORS_HEADERS }
@@ -123,7 +171,8 @@ export async function POST(req: NextRequest) {
           ok: true,
           found: false,
           created: false,
-          message: "El cliente aún no tiene un expediente activo. Pregúntale su nombre, línea de crédito y si es persona natural o empresa para abrirle el radicado.",
+          message:
+            "NO se encontró ningún estudio de crédito creado para este cliente. NO crees uno nuevo. Pídele amablemente su número de radicado (ej. CRED-2026-1234), su número de cédula/NIT o el correo con el que lo registró Diana.",
         },
         { headers: CORS_HEADERS }
       );

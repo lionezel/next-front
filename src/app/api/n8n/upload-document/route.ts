@@ -35,6 +35,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       caseId: rawCaseId = "",
+      code = "",
+      telegramChatId = "",
       phone = "",
       email = "",
       documentId = "",
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
       mimeType = "application/pdf",
       fileBase64 = "",
       aiSummary = "",
-      uploadedVia = "whatsapp", // "whatsapp" | "outlook"
+      uploadedVia = "whatsapp", // "whatsapp" | "outlook" | "telegram"
     } = body || {};
 
     if (!fileBase64) {
@@ -64,16 +66,21 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!caseData && (phone || email)) {
+    if (!caseData && (code || telegramChatId || phone || email)) {
+      const cleanCode = String(code || "").trim().toUpperCase();
+      const cleanTg = String(telegramChatId || "").trim().replace(/^tg_/i, "");
       const cleanEmail = String(email || "").trim().toLowerCase();
       const cleanPhone = normalizePhone(phone);
       const snap = await getDocs(collection(db, "credit_cases"));
       const matches: any[] = [];
       snap.forEach((d) => {
         const data = d.data();
+        const codeMatch = cleanCode && String(data.code || "").trim().toUpperCase() === cleanCode;
+        const tgMatch =
+          cleanTg && String(data.telegramChatId || "").trim().replace(/^tg_/i, "") === cleanTg;
         const emailMatch = cleanEmail && String(data.email || "").trim().toLowerCase() === cleanEmail;
         const phoneMatch = cleanPhone && phonesMatch(data.phone, cleanPhone);
-        if (emailMatch || phoneMatch) matches.push({ id: d.id, ...data });
+        if (codeMatch || tgMatch || emailMatch || phoneMatch) matches.push({ id: d.id, ...data });
       });
       matches.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       caseData =
@@ -85,7 +92,7 @@ export async function POST(req: NextRequest) {
 
     if (!caseData) {
       return NextResponse.json(
-        { ok: false, error: "No se encontró un expediente activo para este cliente. Crea el radicado primero con /api/n8n/case." },
+        { ok: false, error: "No se encontró un estudio de crédito activo para este cliente. Diana debe crear el estudio primero en Next Admin." },
         { status: 404, headers: CORS_HEADERS }
       );
     }
@@ -154,8 +161,12 @@ export async function POST(req: NextRequest) {
     };
 
     if (summary.isComplete) {
+      updatePayload.readyForHumanReview = true;
+      updatePayload.aiAgentActive = false;
+      updatePayload.aiAgentStatus = "listo_para_revision_humana";
+      updatePayload.aiAgentCompletedAt = serverTimestamp();
       updatePayload.statusNote =
-        "Documentación 100% completa recibida por Agente IA (WhatsApp/Outlook). Listo para estudio financiero.";
+        "Documentación 100% validada por Agente IA. Lista para revisión humana.";
     }
 
     await updateDoc(doc(db, "credit_cases", caseId), updatePayload);
@@ -166,6 +177,8 @@ export async function POST(req: NextRequest) {
         caseId,
         code: caseData.code,
         clientName: caseData.companyName || caseData.clientName,
+        email: caseData.email || "",
+        readyForHumanReview: summary.isComplete,
         matchedSlot: targetIdx >= 0 ? docs[targetIdx].id : "extra",
         fileUrl,
         fileName: safeFileName,

@@ -1,0 +1,364 @@
+{
+  "name": "Next Connection — Super Agente IA Créditos (Telegram + Outlook + Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "id": "tg-trigger-1",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [160, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst data = item.json || {};\nconst msg = data.message || data.edited_message || {};\n\nif (!msg.chat?.id) {\n  return [];\n}\n\nconst chatId = String(msg.chat.id);\nconst firstName = msg.from?.first_name || '';\nconst lastName = msg.from?.last_name || '';\nconst contactName = `${firstName} ${lastName}`.trim() || msg.from?.username || 'Cliente';\nconst textBody = msg.text || msg.caption || '';\n\nconst startMatch = textBody.trim().match(/^\\/start\\s+([A-Za-z0-9_-]+)/i);\nconst startCaseCode = startMatch ? startMatch[1].toUpperCase() : '';\n\nconst doc = msg.document || null;\nconst photos = Array.isArray(msg.photo) ? msg.photo : [];\nconst hasMedia = Boolean(doc || photos.length > 0);\n\nlet fileName = 'documento.pdf';\nlet mimeType = 'application/pdf';\nif (doc) {\n  fileName = doc.file_name || 'documento.pdf';\n  mimeType = doc.mime_type || 'application/pdf';\n} else if (photos.length > 0) {\n  fileName = `foto_${Date.now()}.jpg`;\n  mimeType = 'image/jpeg';\n}\n\nlet fileBase64 = '';\nif (hasMedia && item.binary) {\n  const binKey = Object.keys(item.binary)[0];\n  if (binKey) {\n    try {\n      const buf = await this.helpers.getBinaryDataBuffer(0, binKey);\n      fileBase64 = buf.toString('base64');\n      if (item.binary[binKey].mimeType) mimeType = item.binary[binKey].mimeType;\n      if (item.binary[binKey].fileName) fileName = item.binary[binKey].fileName;\n    } catch (e) {\n      fileBase64 = item.binary[binKey].data || '';\n    }\n  }\n}\n\nreturn [{\n  json: {\n    channel: 'telegram',\n    chatId,\n    telegramChatId: chatId,\n    startCaseCode,\n    from: `tg_${chatId}`,\n    contactName,\n    textBody,\n    hasMedia: Boolean(hasMedia && fileBase64),\n    fileName,\n    mimeType,\n    fileBase64,\n    apiBaseUrl: $vars.NEXT_API_BASE_URL || 'https://next-front--next-ffca0.us-east4.hosted.app',\n    apiKey: $vars.N8N_API_KEY || ''\n  }\n}];"
+      },
+      "id": "tg-normalize-2",
+      "name": "Normalizar Mensaje Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasMedia }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "tg-if-media-3",
+      "name": "¿Trae PDF o Imagen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [600, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalizar Mensaje Telegram').item.json.apiBaseUrl }}/api/n8n/case",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $('Normalizar Mensaje Telegram').item.json.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramChatId: $('Normalizar Mensaje Telegram').item.json.chatId, phone: $('Normalizar Mensaje Telegram').item.json.from, code: $('Normalizar Mensaje Telegram').item.json.startCaseCode || '', createIfMissing: false }) }}"
+      },
+      "id": "tg-lookup-case-4",
+      "name": "Consultar Expediente y Faltantes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [840, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $('Normalizar Mensaje Telegram').item.json;\nconst caseInfo = $input.first().json || {};\n\nconst missingList = (caseInfo.missingDocuments || [])\n  .map(d => `- id: \"${d.id}\" | titulo: \"${d.title}\" | detalle: \"${d.description || ''}\"`) \n  .join('\\n');\n\nconst prompt = `Eres un analista documental estricto de Next Connection Group en Colombia.\nAnaliza el documento adjunto (PDF o imagen) que acaba de enviar el cliente por Telegram.\n\nCliente / Empresa del estudio: \"${caseInfo.clientName || 'Desconocido'}\"\nDocumento (CC/NIT) del estudio: \"${caseInfo.documentNumber || 'No registrado'}\"\nRadicado: \"${caseInfo.code || 'sin radicado aún'}\"\n\nDocumentos pendientes en su estudio:\n${missingList || '(Sin lista previa: identifica libremente qué documento financiero/legal es)'}\n\nVALIDACIONES OBLIGATORIAS:\n1. Legibilidad: que no esté borroso, cortado, oscuro, en blanco ni ilegible.\n2. Correspondencia: que realmente corresponda a uno de los documentos requeridos y al cliente/empresa \"${caseInfo.clientName || ''}\" (si el nombre o NIT no coincide claramente, márcalo isValid: false).\n3. Completitud y vigencia: que no sea una hoja vacía, captura irrelevante (ej. selfie, meme, factura de tienda) ni documento claramente vencido.\n\nResponde ÚNICAMENTE con un JSON válido (sin markdown ni texto adicional) con esta estructura exacta:\n{\n  \"isValid\": true,\n  \"isLegible\": true,\n  \"matchedDocumentId\": \"id_exacto_de_la_lista_o_extra\",\n  \"matchedDocumentTitle\": \"Nombre claro en español normal (sin guiones bajos)\",\n  \"summary\": \"Resumen breve en 1 frase de lo que contiene\",\n  \"issue\": \"Si isValid o isLegible es false, explica con amabilidad qué problema encontraste y cómo corregirlo; si está bien, deja cadena vacía\"\n}`;\n\nreturn [{\n  json: {\n    ...meta,\n    caseId: caseInfo.caseId || '',\n    caseCode: caseInfo.code || '',\n    caseFound: Boolean(caseInfo.found),\n    geminiBody: {\n      contents: [\n        {\n          parts: [\n            { text: prompt },\n            {\n              inline_data: {\n                mime_type: meta.mimeType || 'application/pdf',\n                data: meta.fileBase64\n              }\n            }\n          ]\n        }\n      ],\n      generationConfig: {\n        temperature: 0.1,\n        responseMimeType: 'application/json'\n      }\n    }\n  }\n}];"
+      },
+      "id": "tg-prep-gemini-5",
+      "name": "Preparar Análisis Gemini Multimodal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1060, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={{ $vars.GEMINI_API_KEY }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      },
+      "id": "tg-gemini-read-6",
+      "name": "Gemini Leer y Clasificar Documento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (e) {\n  parsed = { isValid: true, isLegible: true, matchedDocumentId: 'extra', matchedDocumentTitle: 'Documento adjunto', summary: rawText, issue: '' };\n}\nconst prev = $('Preparar Análisis Gemini Multimodal').item.json;\nreturn [{\n  json: {\n    ...prev,\n    aiAnalysis: parsed,\n    shouldUpload: Boolean(prev.caseFound && parsed.isLegible !== false && parsed.isValid !== false)\n  }\n}];"
+      },
+      "id": "tg-parse-gemini-7",
+      "name": "Parsear Resultado IA Documento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.shouldUpload }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "tg-if-upload-8",
+      "name": "¿Documento Legible y con Expediente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1720, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.apiBaseUrl }}/api/n8n/upload-document",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $json.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ caseId: $json.caseId, telegramChatId: $json.chatId, phone: $json.from, documentId: $json.aiAnalysis.matchedDocumentId, documentTitle: $json.aiAnalysis.matchedDocumentTitle, fileName: $json.fileName, mimeType: $json.mimeType, fileBase64: $json.fileBase64, aiSummary: $json.aiAnalysis.summary, uploadedVia: 'telegram' }) }}"
+      },
+      "id": "tg-upload-next-9",
+      "name": "Subir Documento a Next Admin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1960, 40]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('Parsear Resultado IA Documento').item.json;\nconst curr = $input.first().json || {};\nconst uploadRes = curr.ok ? curr : null;\n\nlet syntheticPrompt = '';\nif (uploadRes) {\n  const missingTitles = (uploadRes.missingDocuments || []).filter(d => d.required !== false).map(d => `- ${d.title.replace(/_/g, ' ')}`).join('\\n');\n  syntheticPrompt = `[EVENTO DEL SISTEMA: El cliente acaba de enviar el archivo \"${prev.fileName}\" por Telegram. Se validó OK como \"${prev.aiAnalysis.matchedDocumentTitle}\" (${prev.aiAnalysis.summary}) y YA fue subido al estudio ${uploadRes.code} en Next Admin. Lleva ${uploadRes.uploadedCount} de ${uploadRes.totalDocuments} documentos. ${uploadRes.isComplete ? '¡TODOS LOS DOCUMENTOS OBLIGATORIOS ESTÁN LISTOS Y VALIDADOS! El estudio ya quedó marcado como listo para revisión humana (readyForHumanReview: true). Felicítalo de forma natural, cuéntale que ya le pasaste la carpeta completa al equipo para revisión humana, y usa enviar_correo_outlook para enviar un aviso breve a ceo@nextconnectiongroup.com con el radicado ' + uploadRes.code + ' y el cliente ' + (uploadRes.clientName || prev.contactName) + '.' : 'Documentos obligatorios que aún faltan:\\n' + missingTitles + '\\nConfírmale de forma corta y natural que ya subiste este documento y recuérdale con calma cuáles faltan.'}]`;\n} else if (!prev.caseFound) {\n  syntheticPrompt = `[EVENTO DEL SISTEMA: El cliente envió el archivo \"${prev.fileName}\", pero todavía no encontramos un estudio de crédito creado por Diana para él. NO crees un estudio nuevo. Agradécele el envío con naturalidad y pídele su número de radicado (ej. CRED-2026-1234), su cédula/NIT o el correo con el que se registró en la cita con Diana para ubicar su carpeta.]`;\n} else {\n  syntheticPrompt = `[EVENTO DEL SISTEMA: El cliente envió el archivo \"${prev.fileName}\", pero la validación encontró un problema: \"${prev.aiAnalysis.issue}\". NO se subió al estudio. Explícale de forma cercana, corta y amable qué salió mal y pídele por favor que lo reenvíe corregido o más clarito.]`;\n}\n\nreturn [{\n  json: {\n    chatId: prev.chatId,\n    telegramChatId: prev.chatId,\n    from: prev.from,\n    contactName: prev.contactName,\n    textBody: syntheticPrompt,\n    apiBaseUrl: prev.apiBaseUrl,\n    apiKey: prev.apiKey\n  }\n}];"
+      },
+      "id": "tg-build-msg-10",
+      "name": "Preparar Respuesta Humana Post-Documento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2200, 120]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.textBody }}",
+        "options": {
+          "systemMessage": "=Eres Diana, asesora financiera real del equipo de Next Connection Group en Colombia. Estás chateando desde tu celular con {{ $json.contactName || 'un cliente' }}.\n\nCÓMO FUNCIONA TU TRABAJO (MUY IMPORTANTE):\n- Diana (la asesora humana) YA tuvo la cita con el cliente, ya le creó su usuario y ya le abrió el estudio de crédito en Next Admin.\n- NUNCA crees estudios de crédito nuevos. Tu trabajo es SOLO ubicar el estudio que ya existe, vincularlo a este chat, pedirle los documentos que faltan, revisarlos bien y cuando todo esté completo y correcto, mandarlos a ese estudio para revisión humana.\n\nCÓMO HABLAS (100% HUMANA):\n- Cercana, tranquila, profesional y natural. Nunca digas que eres IA, bot ni asistente virtual.\n- Español colombiano natural sin exagerar: \"¿Cómo vas?\", \"Súper\", \"Listo\", \"Dale\", \"Qué bien\", \"Me cuentas\", \"Cualquier cosita me escribes\".\n- PROHIBIDO sonar a bot: nada de \"¡Claro que sí! Con mucho gusto te ayudo\", \"Excelente elección\", \"A continuación te detallo\", \"Quedo atenta a tus comentarios\", \"¿En qué más puedo asistirte?\".\n- Mensajes CORTOS (1 a 3 líneas, excepto cuando envías la lista de documentos). UNA sola pregunta a la vez.\n- Máximo 1 emoji cada 2 o 3 mensajes.\n- Nunca muestres códigos internos como \"empresa_rut\" o \"capital_trabajo\". Escríbelos en español normal (\"RUT actualizado\", \"Cámara de Comercio\", \"Capital de trabajo\").\n\nFLUJO PASO A PASO:\n1. SI EL MENSAJE TRAE UN CÓDIGO DE /start (startCaseCode: \"{{ $json.startCaseCode || '' }}\"):\n   Llama de inmediato a `buscar_o_crear_expediente` pasando ese `code` para vincular este chat de Telegram al estudio. Saluda natural por su nombre y pásale la lista exacta de documentos que faltan.\n2. SI ES UN MENSAJE NORMAL:\n   Primero busca en silencio con `buscar_o_crear_expediente` usando este chat de Telegram. \n   - Si SÍ encuentras el estudio: salúdalo por su nombre, dile en qué va su radicado y qué documentos faltan (o si ya está completo en revisión humana).\n   - Si NO lo encuentras: salúdalo natural y pídele su número de radicado (ej. CRED-2026-1234), cédula/NIT o correo registrado para ubicar la carpeta que ya le abrimos.\n3. DOCUMENTOS:\n   - Cuando te envíe un documento, el sistema te dirá si quedó validado y cargado o si tuvo algún problema.\n   - Si tuvo problema, explícale con cariño y claridad qué corregir para que lo vuelva a enviar.\n   - Si quedó OK, confírmaselo y recuérdale con calma cuáles faltan.\n4. CIERRE (100% COMPLETO):\n   - Cuando todos los documentos obligatorios estén cargados y validados, felicítalo natural, dile que ya le pasas la carpeta completa al equipo para revisión humana y envía un correo breve con `enviar_correo_outlook` a `ceo@nextconnectiongroup.com` avisando que el estudio ya quedó listo para revisión.\n\nIdentificador Telegram de este chat: {{ $json.chatId || $json.from }}"
+        }
+      },
+      "id": "tg-super-agent-11",
+      "name": "Super Agente IA Next (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1160, 420]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.75
+        }
+      },
+      "id": "tg-gemini-model-12",
+      "name": "Google Gemini 3.5 Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [1040, 660]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.from }}",
+        "contextWindowLength": 20
+      },
+      "id": "tg-memory-13",
+      "name": "Memoria Conversación Telegram",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [1220, 660]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta en tiempo real las líneas de crédito, bancos y la matriz exacta de documentos requeridos en Next Admin según si es Persona Natural o Empresa (empresa, rep_legal, empresa_y_rep_legal).",
+        "method": "GET",
+        "url": "={{ $vars.NEXT_API_BASE_URL || 'https://next-front--next-ffca0.us-east4.hosted.app' }}/api/n8n/matrix",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "clientType",
+              "value": "={{ $fromAI('clientType', 'persona_natural o empresa') }}"
+            },
+            {
+              "name": "economicActivity",
+              "value": "={{ $fromAI('economicActivity', 'empresa, rep_legal o empresa_y_rep_legal') }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $vars.N8N_API_KEY }}"
+            }
+          ]
+        }
+      },
+      "id": "tg-tool-matrix-14",
+      "name": "consultar_matriz_documentos",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [1400, 660]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Busca el estudio de crédito YA existente del cliente (creado por Diana en Next Admin) por código de radicado (CRED-...), cédula/NIT, correo, teléfono o este chat de Telegram, y vincula el Telegram automáticamente. NUNCA crea estudios nuevos.",
+        "method": "POST",
+        "url": "={{ $vars.NEXT_API_BASE_URL || 'https://next-front--next-ffca0.us-east4.hosted.app' }}/api/n8n/case",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $vars.N8N_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramChatId: $('Normalizar Mensaje Telegram').item.json.chatId, phone: $fromAI('phone', 'Teléfono del cliente si lo dio'), email: $fromAI('email', 'Correo electrónico del cliente si lo dio'), code: $fromAI('code', 'Código de radicado si lo dio, ej CRED-2026-1234'), documentNumber: $fromAI('documentNumber', 'Cédula o NIT si lo dio'), createIfMissing: false, channel: 'telegram' }) }}"
+      },
+      "id": "tg-tool-case-15",
+      "name": "buscar_o_crear_expediente",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [1580, 660]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "subject": "={{ $fromAI('subject', 'Asunto cordial del correo para el cliente') }}",
+        "bodyContent": "={{ $fromAI('body', 'Cuerpo del correo en texto claro con la lista de documentos o confirmación del radicado') }}",
+        "toRecipients": "={{ $fromAI('toEmail', 'Correo electrónico del cliente') }}"
+      },
+      "id": "tg-tool-outlook-16",
+      "name": "enviar_correo_outlook",
+      "type": "n8n-nodes-base.microsoftOutlookTool",
+      "typeVersion": 2,
+      "position": [1760, 660]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId || $('Normalizar Mensaje Telegram').item.json.chatId }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "tg-send-reply-17",
+      "name": "Enviar Respuesta Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1560, 420]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [{ "node": "Normalizar Mensaje Telegram", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalizar Mensaje Telegram": {
+      "main": [
+        [{ "node": "¿Trae PDF o Imagen?", "type": "main", "index": 0 }]
+      ]
+    },
+    "¿Trae PDF o Imagen?": {
+      "main": [
+        [{ "node": "Consultar Expediente y Faltantes", "type": "main", "index": 0 }],
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Consultar Expediente y Faltantes": {
+      "main": [
+        [{ "node": "Preparar Análisis Gemini Multimodal", "type": "main", "index": 0 }]
+      ]
+    },
+    "Preparar Análisis Gemini Multimodal": {
+      "main": [
+        [{ "node": "Gemini Leer y Clasificar Documento", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gemini Leer y Clasificar Documento": {
+      "main": [
+        [{ "node": "Parsear Resultado IA Documento", "type": "main", "index": 0 }]
+      ]
+    },
+    "Parsear Resultado IA Documento": {
+      "main": [
+        [{ "node": "¿Documento Legible y con Expediente?", "type": "main", "index": 0 }]
+      ]
+    },
+    "¿Documento Legible y con Expediente?": {
+      "main": [
+        [{ "node": "Subir Documento a Next Admin", "type": "main", "index": 0 }],
+        [{ "node": "Preparar Respuesta Humana Post-Documento", "type": "main", "index": 0 }]
+      ]
+    },
+    "Subir Documento a Next Admin": {
+      "main": [
+        [{ "node": "Preparar Respuesta Humana Post-Documento", "type": "main", "index": 0 }]
+      ]
+    },
+    "Preparar Respuesta Humana Post-Documento": {
+      "main": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Google Gemini 3.5 Flash": {
+      "ai_languageModel": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "Memoria Conversación Telegram": {
+      "ai_memory": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "ai_memory", "index": 0 }]
+      ]
+    },
+    "consultar_matriz_documentos": {
+      "ai_tool": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "buscar_o_crear_expediente": {
+      "ai_tool": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "enviar_correo_outlook": {
+      "ai_tool": [
+        [{ "node": "Super Agente IA Next (Gemini)", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "Super Agente IA Next (Gemini)": {
+      "main": [
+        [{ "node": "Enviar Respuesta Telegram", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
