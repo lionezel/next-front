@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
       active = true,
       telegramChatId = "",
       sendInitialMessage = true,
+      customMessage = "",
     } = body || {};
 
     const cleanCaseId = String(caseId || "").trim();
@@ -98,14 +99,17 @@ export async function POST(req: NextRequest) {
         .trim()
         .split(" ")[0];
 
+      const customText = String(customMessage || "").trim();
       let text = "";
-      if (requiredMissing.length > 0) {
+      if (customText) {
+        text = customText;
+      } else if (requiredMissing.length > 0) {
         const listText = requiredMissing
           .map((d) => `• ${d.title.replace(/_/g, " ")}`)
           .join("\n");
-        text = `Hola ${displayName}, ¿cómo vas? Soy Diana de Next Connection.\n\nYa dejé listo tu estudio ${code}. Para avanzar, mándame por aquí (en PDF o foto bien clarita) los documentos que nos faltan:\n\n${listText}\n\nMe los puedes ir pasando de a poquito, yo los reviso y te confirmo enseguida.`;
+        text = `Hola ${displayName}, ¿cómo vas? Soy Diana de Next Connection.\n\nTe escribo para seguir con el proceso de tu crédito (radicado ${code}). Para avanzar, mándame por aquí en PDF o foto bien clarita los documentos que nos faltan:\n\n${listText}\n\nMe los puedes ir pasando de a poquito, yo los reviso y te confirmo enseguida.`;
       } else {
-        text = `Hola ${displayName}, ¿cómo vas? Soy Diana de Next Connection. Ya veo tu estudio ${code} con los documentos al día. Lo reviso con el equipo y te cuento cualquier cosita.`;
+        text = `Hola ${displayName}, ¿cómo vas? Soy Diana de Next Connection. Te escribo para seguir con el proceso de tu crédito (${code}). Ya veo tus documentos al día, lo reviso con el equipo y te cuento cualquier cosita.`;
       }
 
       try {

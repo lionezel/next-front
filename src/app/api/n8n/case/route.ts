@@ -139,6 +139,34 @@ export async function POST(req: NextRequest) {
       }
 
       const summary = summarizeCaseDocuments(activeCase.documents);
+      const isEmpCase =
+        String(activeCase.clientType || "").toLowerCase().includes("empresa") ||
+        Boolean(activeCase.companyName);
+      const missingClientFields: Array<{ field: string; label: string }> = [];
+      if (!String(activeCase.documentNumber || "").trim()) {
+        missingClientFields.push({ field: "documentNumber", label: "Cédula o NIT" });
+      }
+      if (!String(activeCase.email || cleanEmail || "").trim()) {
+        missingClientFields.push({ field: "email", label: "Correo electrónico" });
+      }
+      if (!String(activeCase.phone || cleanPhone || "").trim()) {
+        missingClientFields.push({ field: "phone", label: "Teléfono / WhatsApp" });
+      }
+      if (!String(activeCase.city || "").trim()) {
+        missingClientFields.push({ field: "city", label: "Ciudad" });
+      }
+      if (!String(activeCase.address || "").trim()) {
+        missingClientFields.push({ field: "address", label: "Dirección" });
+      }
+      if (isEmpCase) {
+        if (!String(activeCase.contadorName || "").trim()) {
+          missingClientFields.push({ field: "contadorName", label: "Nombre del contador" });
+        }
+        if (!String(activeCase.contadorPhone || "").trim()) {
+          missingClientFields.push({ field: "contadorPhone", label: "Teléfono del contador" });
+        }
+      }
+
       return NextResponse.json(
         {
           ok: true,
@@ -149,6 +177,10 @@ export async function POST(req: NextRequest) {
           clientName: activeCase.companyName || activeCase.clientName || "",
           clientType: activeCase.clientType || "persona_natural",
           documentNumber: activeCase.documentNumber || "",
+          city: activeCase.city || "",
+          address: activeCase.address || "",
+          contadorName: activeCase.contadorName || "",
+          contadorPhone: activeCase.contadorPhone || "",
           economicActivity: activeCase.economicActivity || "",
           creditType: activeCase.creditType || "libre_inversion",
           amount: activeCase.amount || 0,
@@ -159,6 +191,7 @@ export async function POST(req: NextRequest) {
           aiAgentActive: Boolean(activeCase.aiAgentActive),
           aiAgentStatus: activeCase.aiAgentStatus || (activeCase.readyForHumanReview ? "listo_para_revision_humana" : "inactivo"),
           readyForHumanReview: Boolean(activeCase.readyForHumanReview),
+          missingClientFields,
           ...summary,
         },
         { headers: CORS_HEADERS }
